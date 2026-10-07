@@ -918,3 +918,314 @@ Detta gör prestandaarbetet konkret utan att låsa företaget till en stor ombyg
 Glöm inte att kontrollera förändringen med verklig användning. Öppna viktiga sidor på mobil, skicka ett test via kontaktvägen och se så att bilder, knappar och texter fortfarande fungerar som avsett. En förbättring som förkortar laddningen men försämrar tillgänglighet eller kontakt måste justeras. Hastighet är en del av en bra kundresa, inte ett separat tekniskt projekt.
 
 Om sidan redan har ett etablerat analys- eller rapporteringsunderlag, jämför gärna före och efter över en rimlig period. Titta på verkliga kontaktvägar och användning, inte bara på ett enskilt testresultat. Då går det att avgöra om arbetet har hjälpt verksamheten, inte bara verktyget.
+
+## A03 — Webbdesign eller webbutveckling: vad är skillnaden för ett företag?
+
+**Slug:** `webbdesign-eller-webbutveckling`
+**Sökintention:** Informativ
+**Målomfattning:** 1 000–1 300 ord
+**Interna destinationer:** `/tjanster`, `/om`, `/kontakt`
+
+Webbdesign och webbutveckling nämns ofta som om de betydde samma sak. De hänger ihop, men svarar på olika frågor. Design handlar om hur innehåll prioriteras och upplevs: vad besökaren ser först, hur lätt det är att förstå erbjudandet och om det känns tryggt att gå vidare. Utveckling handlar om hur webbplatsen fungerar tekniskt: hur sidor byggs, hur formulär skickas, hur innehåll hanteras och hur lösningen fungerar på olika enheter.
+
+För ett företag som ska köpa en hemsida är skillnaden viktig eftersom den gör det lättare att beskriva behovet. Om besökare inte förstår vad företaget erbjuder är problemet främst innehåll och design. Om sidan laddar långsamt, formuläret krånglar eller en integration saknas handlar det mer om utveckling. I många projekt behöver båda områdena samspela.
+
+## Webbdesign gör information användbar
+
+Bra webbdesign är mer än färger och typsnitt. Den börjar med de frågor en möjlig kund behöver få svar på: Vad erbjuder ni? Passar det mig? Varför ska jag lita på er? Hur går jag vidare? Designen ger svaren en ordning som går att förstå på mobil och dator utan att kunden behöver leta.
+
+Det kan innebära att startsidan börjar med ett tydligt erbjudande, att tjänster delas upp på ett begripliga sätt och att kontaktvägen syns där beslutet tas. Bilder och form ska stödja budskapet, inte tävla med det. En sida kan vara visuellt påkostad men ändå misslyckas om det är oklart vad företaget gör.
+
+En bra utgångspunkt är att formulera en huvuduppgift för varje sida. Startsidan ska orientera. En tjänstesida ska förklara en specifik hjälp. Kontaktsidan ska göra nästa steg enkelt. Artikeln om [en bra startsida för företag](/blogg/bra-startsida-foretag) beskriver den prioriteringen mer konkret.
+
+## Webbutveckling gör lösningen pålitlig
+
+Webbutveckling översätter design och innehåll till en fungerande webbplats. Det omfattar bland annat responsiv layout, prestanda, formulär, teknisk sökmotorgrund och den miljö där sidan driftas. För vissa företag räcker en stabil standardstruktur. För andra behövs särskilda flöden, innehållsmodeller eller kopplingar till externa system.
+
+Teknik ska väljas efter behov. Ett företag med ett fokuserat tjänsteerbjudande behöver sällan ett stort specialbygge för att få en effektiv webbplats. Samtidigt blir en enkel mall otillräcklig om kunden exempelvis måste kunna hantera återkommande bokningar eller olika information för flera målgrupper. Då behöver omfattning, ansvar och förvaltning avgränsas innan lösningen väljs.
+
+## Innehåll binder ihop båda delarna
+
+Innehåll kommer ofta för sent i webbprojekt. Då försöker man fylla en färdig design med texter och bilder som ännu inte är beslutade. Resultatet blir lätt generiska rubriker, för långa avsnitt eller sidor som inte svarar på kundens frågor. När innehållet tas fram tidigt blir det enklare att planera både design och teknik runt det som verkligen behövs.
+
+Samla därför tjänster, återkommande kundfrågor, verkliga exempel, kontaktuppgifter och godkända bilder innan detaljer låses. Ni behöver inte skriva allt perfekt själva. Men byrån eller studion behöver ett korrekt underlag för att kunna skapa struktur, texter och funktioner som stämmer med verksamheten.
+
+## När behöver ni betala för vad?
+
+En offert kan innehålla design och utveckling som en sammanhängande leverans eller dela upp dem i separata steg. Båda kan fungera. Det avgörande är att ni förstår vilka beslut som tas i varje steg och vem som ansvarar för resultatet. Be om att få se hur designen testas mot mobil användning, hur tekniska funktioner kontrolleras och hur innehåll granskas innan publicering.
+
+Undvik att väga allt mot antal sidor eller en lista med trendord. En genomarbetad sida med tydligt innehåll kan vara mer värd än fem nästan likadana sidor. På samma sätt är en teknisk funktion bara värdefull när den löser ett verkligt behov för kund eller verksamhet.
+
+## Frågor inför nästa möte
+
+Fråga vilken del av ert behov som är innehåll, vilken del som är design och vilken del som är teknik. Be sedan leverantören förklara ordningen mellan dem. Fråga också hur sidan förvaltas när någon behöver ändra text, bild eller kontaktuppgift senare. Tydliga svar på dessa frågor gör projektet tryggare och minskar risken att ett designbeslut skapar ett tekniskt problem, eller tvärtom.
+
+Altura Nova samlar design, innehåll och teknisk grund i ett tydligt upplägg för företagswebbplatser. Se [tjänsterna](/tjanster) eller [kontakta Altura Nova](/kontakt) om du vill diskutera vilken nivå som passar ert företag.
+
+## Vanliga missförstånd att undvika
+
+Det första missförståndet är att design kan läggas på i slutet. I praktiken påverkar designen vilken information som ryms, vad som märks och hur besökaren rör sig vidare. Det andra är att utveckling bara gäller funktioner som kunden ser. Även en enkel hemsida behöver en stabil teknisk grund för att vara snabb, säker och möjlig att uppdatera. Det tredje är att innehållet är kundens problem först när designen är klar. Innehåll är ett gemensamt beslutsunderlag och bör finnas med från början.
+
+När de tre delarna behandlas som en helhet blir uppdraget enklare att prioritera. Företaget kan välja en tydlig startsida före en dekorativ extrafunktion, lägga tid på godkända projektbilder före ett onödigt bildspel och säkerställa en fungerande kontaktväg före fler effekter. Det är sådana val som ger en webbplats värde efter lanseringen.
+
+### Ett enkelt sätt att granska samspelet
+
+Be någon utanför projektet att titta på en skiss eller testversion och beskriva vad företaget gör, för vem och hur kontakt tas. Om det är svårt att svara behöver budskap eller design förtydligas. Låt sedan samma person prova kontaktvägen på mobil. Om den fungerar visuellt men inte går att använda finns ett utvecklingsproblem att lösa. Två små tester fångar ofta upp fler brister än en lång intern diskussion.
+
+Det är också klokt att bestämma vem som får fatta vilka beslut. Företagets kontaktperson behöver kunna prioritera erbjudande och fakta, medan leverantören ska kunna förklara konsekvenser i design och teknik. När rollerna är tydliga går arbetet snabbare och webbplatsen blir mer sammanhållen.
+
+## E02 — Kontaktformulär för företag: så gör du det enkelt att höra av sig
+
+**Slug:** `kontaktformular-foretag`
+**Sökintention:** Informativ med kommersiell utvärdering
+**Målomfattning:** 900–1 200 ord
+**Interna destinationer:** `/kontakt`, `/tjanster/start`, `/tjanster/foretag`
+
+Ett kontaktformulär är ofta den sista delen av en kundresa, men det förtjänar samma omsorg som startsidan. När en intresserad besökare väl bestämt sig för att höra av sig ska det vara tydligt vad som efterfrågas, varför uppgifterna behövs och vad som händer sedan. Onödiga frågor, otydliga knappar eller osäkerhet om nästa steg kan få en relevant förfrågan att aldrig skickas.
+
+Målet är inte att samla maximal information. Målet är att göra det lätt för rätt person att ta kontakt och tillräckligt lätt för företaget att förstå ärendet. Ett bra formulär skapar därför balans mellan enkelhet och användbart underlag.
+
+## Börja med vilken kontakt ni vill få
+
+Fråga först vad verksamheten behöver veta för att kunna svara meningsfullt. För ett konsultföretag kan det räcka med namn, e-post och en kort beskrivning. För ett bygg- eller hantverksuppdrag kan plats, typ av arbete och möjlighet att bifoga bilder vara relevant. Om en uppgift inte påverkar första svaret behöver den sällan vara ett obligatoriskt fält.
+
+Färre frågor sänker tröskeln, särskilt på mobil. Samtidigt ska formuläret inte skapa så lite struktur att varje svar kräver flera följdmejl. Välj därför några få fält som hjälper er prioritera och lämna alltid utrymme för en fri beskrivning. Ett exempel kan vara: namn, e-post eller telefon, vad kunden behöver hjälp med och ett öppet fält för sammanhang.
+
+## Skriv etiketter som människor förstår
+
+“Meddelande” fungerar ibland, men “Berätta kort vad du behöver hjälp med” gör det enklare att veta vad som förväntas. Samma princip gäller knapptexten. “Skicka” är funktionellt, men “Skicka förfrågan” berättar mer om resultatet. Språket ska inte vara påträngande; det ska minska tvekan.
+
+Undvik interna ord som besökaren kanske inte känner igen. Om ni behöver veta vilket slags uppdrag det gäller, använd alternativ som kunderna själva skulle säga. Förklara också om något är frivilligt. Ett krav på telefonnummer kan till exempel kännas onödigt för den som helst vill få ett svar via mejl.
+
+## Berätta vad som händer efteråt
+
+Ett kort löfte om nästa steg skapar trygghet. Skriv exempelvis att ni återkommer inom en viss rimlig tid under arbetsdagar, eller att en första bedömning kan kräva kompletterande information. Ange bara tider som företaget faktiskt kan hålla. Ett automatiskt bekräftelsemeddelande kan också vara värdefullt, särskilt om kunden skickar en förfrågan kvällstid.
+
+För en mer direkt väg ska telefon och e-post vara lätt att hitta för dem som hellre använder det. Ett formulär ska ge ett bra alternativ, inte låsa in alla kunder i ett enda arbetssätt. Altura Novas [kontaktsida](/kontakt) är byggd kring samma princip: en enkel väg vidare utan att göra första steget större än det behöver vara.
+
+## Gör formuläret lätt på mobil
+
+Många förfrågningar skickas från mobil. Kontrollera därför att fälten är stora nog, att tangentbordet passar informationen som ska skrivas och att knappen syns utan att användaren behöver leta. Ett långt formulär som fungerar på en laptop kan kännas dubbelt så tungt på en liten skärm.
+
+Testa också felhanteringen. Om en besökare missar ett obligatoriskt fält ska det vara tydligt vilket fält som behöver rättas och varför. Radera aldrig ett långt meddelande bara för att en uppgift saknas. Små detaljer som dessa avgör om formuläret upplevs som respektfullt eller frustrerande.
+
+## Bygg för förtroende och rimlig datainsamling
+
+Besökaren ska förstå varför personuppgifter samlas in och att de används för att hantera förfrågan. Be inte om mer än ni behöver. Om formuläret rör känsliga eller onödigt privata uppgifter bör processen ses över innan den går live. Tydliga kontaktuppgifter, en fungerande integritetssida och ett seriöst företagsnamn i bekräftelsen är enkla signaler som gör stor skillnad.
+
+Det handlar också om att formuläret faktiskt fungerar. Testa att skicka från flera enheter och kontrollera att meddelandet når rätt mottagare. Många företag upptäcker för sent att en adress, spamfilter eller integration har brutit flödet. Lägg in en enkel rutin för att göra testet efter större uppdateringar.
+
+## Placera kontaktvägen där beslutet tas
+
+Ett formulär behöver inte ligga på varje sida i full längd. Däremot bör viktiga sidor alltid göra det lätt att gå vidare. En tjänstesida kan ha en tydlig länk till kontakt, och en sida med omfattande information kan avslutas med en relevant uppmaning. I guiden om [en bra startsida för företag](/blogg/bra-startsida-foretag) finns samma tankesätt: nästa steg ska synas när kunden har fått tillräckligt underlag för att välja.
+
+Om formuläret ska användas för olika typer av ärenden kan en enkel inledande fråga hjälpa, men överdriv inte med grenar och val. Det viktigaste är att kunden inte behöver förstå företagets interna organisation för att få kontakt med rätt person.
+
+## Följ upp kvaliteten, inte bara antalet
+
+Fler skickade formulär är inte alltid ett bättre resultat om de gäller fel sorts uppdrag eller saknar tillräckligt underlag. Titta därför på vilka frågor som kommer in, hur snabbt företaget kan svara och vilka steg som skapar flest följdfrågor. Det visar om formuläret ska förenklas, förtydligas eller kopplas närmare en viss tjänst.
+
+När kontaktvägen är tydlig kan en mindre företagshemsida ofta ge bättre förutsättningar för relevanta förfrågningar utan att behöva fler tekniska funktioner. Altura Novas [Start-paket](/tjanster/start) passar verksamheter som behöver en fokuserad grund med tydligt erbjudande och kontaktväg. Börja enkelt, testa med riktiga förfrågningar och justera bara det som hjälper både kund och verksamhet.
+
+Om samma uppgift ofta saknas i inkomna förfrågningar kan formuläret förbättras med en kort förklaring eller ett frivilligt alternativ, snarare än med fler obligatoriska fält. Det bevarar enkelheten och gör dialogen mer relevant.
+
+## B04 — Vad kostar en webbyrå? Så jämför du offertens innehåll
+
+**Slug:** `vad-kostar-en-webbyra`
+**Sökintention:** Kommersiell utvärdering
+**Målomfattning:** 1 200–1 500 ord
+**Interna destinationer:** `/tjanster`, `/kontakt`, `/tjanster/start`, `/tjanster/foretag`
+
+Frågan “vad kostar en webbyrå?” har inget enda användbart svar utan en tydlig omfattning. En enkel hemsida med ett fåtal väl avgränsade sidor är inte samma projekt som en webbplats med flera målgrupper, specialfunktioner och ett omfattande innehållsarbete. Priset kan därför bara bli meningsfullt när företaget först förstår vad som behöver göras och vem som ansvarar för varje del.
+
+Det är också skälet till att två offerter kan skilja sig mycket utan att en av dem nödvändigtvis är fel. Den ena kan omfatta struktur, innehållsbearbetning, design, teknik, publicering och en period av stöd. Den andra kan täcka en designmall och utveckling, medan bilder, texter, domän, test och ändringar tillkommer. Den billigaste totalsumman är inte automatiskt den lägsta kostnaden när man räknar in det arbete som flyttas till kunden.
+
+## Jämför samma sak före du jämför pris
+
+Be alltid om ett förslag som beskriver leveransen i vardagligt språk. Vilka sidor ingår? Vad ska de hjälpa besökaren att göra? Vem tar fram eller bearbetar texter och bilder? Finns kontaktformulär, mobilanpassning och grundläggande teknisk SEO? Hur många samlade korrekturomgångar ingår? Vad händer efter lansering?
+
+När dessa punkter är tydliga går det att se om förslagen faktiskt är jämförbara. Om en byrå räknar med att kunden levererar allt innehåll färdigt och en annan hjälper till att strukturera det, handlar det om olika arbetsinsatser. Detsamma gäller teknisk drift, löpande ändringar och ansvar för att testa webbplatsen före publicering.
+
+Altura Novas [paket och omfattning](/tjanster) är ett exempel på hur ett erbjudande kan beskrivas öppet. Poängen är inte att alla projekt ska vara lika, utan att företag ska kunna se vad de köper innan arbetet startar.
+
+## Delar som brukar påverka en offert
+
+### Antal sidor och informationsstruktur
+
+Fler sidor betyder inte bara mer layout. Varje viktig sida behöver få ett eget syfte, innehåll och kontaktväg. En webbplats med flera tjänster kan kräva att de förklaras separat så att kunden hittar rätt. Om sidorna däremot upprepar samma budskap är fler sidor sällan ett bra köp.
+
+### Innehåll, bilder och redaktionellt arbete
+
+Företagsägare underskattar ofta tiden för att samla tjänstebeskrivningar, bilder, referenser och korrekt kontaktinformation. En offert kan inkludera intervjuer, textbearbetning eller hjälp att prioritera material. Den kan också förutsätta att allt kommer färdigt från kunden. Båda modellerna kan fungera, men ansvarsfördelningen måste vara uttalad.
+
+### Design och teknisk nivå
+
+En genomarbetad, mobilanpassad design kräver tid för struktur, detaljarbete och test. Utvecklingsbehov som formulär, bokning, inloggning eller integrationer kan tillföra både initialt arbete och löpande underhåll. Be om en förklaring av varför varje särskild funktion behövs och vad den kräver efter lansering.
+
+### Återkoppling och ändringar
+
+Korrektur är normalt och värdefullt. Men “obegränsade ändringar” utan ramar kan skapa osäkerhet för båda parter. Ett tydligt antal samlade rundor gör att innehållet kan förbättras utan att projektet blir en ändlös rad nya önskemål. Om behovet ändras väsentligt bör det i stället hanteras som en ny, tydligt prissatt del.
+
+### Drift och fortsatt ansvar
+
+Domän, hosting, säkerhetsuppdateringar och mindre innehållsändringar kan vara separata eller ingå i ett löpande upplägg. Fråga vad som faktiskt förvaltas och vad som kräver ny beställning. En låg startkostnad kan vara rätt för ett företag som vill äga och hantera allt själv; ett annat företag värderar en tydlig kontakt för tekniska frågor högre.
+
+## Undvik falsk precision
+
+Det är frestande att fråga efter ett exakt pris innan omfattningen är bestämd. Men ett exakt belopp på ett oklart projekt betyder ofta att något viktigt har lämnats utanför eller att leverantören behöver ta höjd för risk. En bättre väg är att först avgränsa en rimlig första version och sedan beskriva tillägg som separata val.
+
+För vissa företag räcker en fokuserad ensideslösning eller en mindre webbplats för att presentera erbjudandet och ta emot kontakt. För andra behövs fler sidor och mer innehåll från början. Altura Novas [Start-paket](/tjanster/start) respektive [Företag-paket](/tjanster/foretag) visar hur två tydliga nivåer kan skilja sig utan att låtsas att alla verksamheter har samma behov.
+
+## Frågor att ha med till offertmötet
+
+1. Vilket affärsmål ska hemsidan främst stödja?
+2. Vad ingår i leveransen och vad räknas som tillägg?
+3. Vilket material behöver vi leverera, i vilket format och när?
+4. Vem ansvarar för texter, bilder, test och publicering?
+5. Hur hanteras ändringar under projektet?
+6. Vad kostar drift, support och större utveckling efter lansering?
+7. Äger vi domän, innehåll och konton på ett tydligt sätt?
+
+Skriv gärna svaren bredvid varje offert. Då kan företaget jämföra ansvar och resultat, inte bara summan längst ner.
+
+## Välj den nivå som ger tydligast nästa steg
+
+En bra webbyråoffert gör det lättare att fatta beslut. Den berättar vad som ska göras, när företaget behöver bidra och vilken webbplats som blir resultatet. Den lovar inte obegränsad synlighet eller resultat som ingen kan garantera. Den gör i stället förutsättningarna transparenta.
+
+Om ni vill diskutera omfattning innan ni begär eller accepterar offert kan ni [kontakta Altura Nova](/kontakt). Ett kort samtal om mål, innehåll och ansvar kan vara värt mer än att samla många prisförslag på olika saker.
+
+## Se offertens gränser lika tydligt som innehållet
+
+En användbar offert beskriver inte bara vad som levereras. Den visar också vad som ligger utanför uppdraget. Det kan vara nya funktioner som uppstår under arbetets gång, licenser för särskilda verktyg, omfattande foto- eller filmproduktion eller löpande innehållsarbete efter lansering. När gränserna är skrivna går det att fatta beslut om tillägg i rätt tid i stället för att upptäcka dem som en överraskning.
+
+Det är särskilt viktigt kring tidsplanen. Leveransdatum är beroende av att rätt personer hinner ge återkoppling, att innehåll kommer in och att eventuella externa system fungerar. Be om en enkel tidslinje med tydliga hållpunkter: start, materialinsamling, första utkast, korrektur, test och lansering. Då syns både vad byrån ansvarar för och vad ni behöver besluta.
+
+Prata även om vad som är viktigast om tiden blir begränsad. En bra första version kan lanseras med tydliga kärnsidor och en säker kontaktväg, medan mindre förbättringar hanteras efteråt. Däremot bör funktioner eller texter som är centrala för kundens beslut inte skjutas upp utan en medveten prioritering.
+
+Till sist är det klokt att fråga hur offertens antaganden dokumenteras. Om priset bygger på ett visst antal sidor, en särskild mängd innehåll eller en avgränsad designprocess ska det framgå. Då kan ni ändra omfattningen på ett kontrollerat sätt om verksamheten får nya behov.
+
+### Läs inte in sådant som inte står
+
+Om en offert är vag om en viktig del, be om ett skriftligt förtydligande. Anta inte att en funktion, bildlicens, innehållsproduktion eller löpande drift ingår bara för att den nämndes i ett möte. Det är inte misstänksamhet utan god projektstyrning. När båda parter har samma bild av förutsättningarna blir samarbetet enklare och priset mer meningsfullt.
+
+## D02 — Varför syns inte min hemsida på Google?
+
+**Slug:** `hemsidan-syns-inte-pa-google`
+**Sökintention:** Problemlösning
+**Målomfattning:** 1 200–1 500 ord
+**Interna destinationer:** `/tjanster/foretag`, `/kontakt`
+
+När en företagare söker på sitt eget namn, en tjänst eller en ort och inte hittar hemsidan är det lätt att dra slutsatsen att “Google har tagit bort sidan”. Ofta är förklaringen mer vardaglig. Sidan kan vara ny, inte ha blivit indexerad ännu, sakna relevant innehåll, konkurrera med andra sidor eller ha tekniska hinder som gör den svår att läsa för sökmotorer.
+
+Det första steget är därför att skilja på två frågor: finns sidan över huvud taget i Googles index, och syns den för den sökning kunden faktiskt gör? En sida kan vara indexerad men ändå ligga långt ner för ett konkurrensutsatt sökord. Den kan också vara helt frånvarande om Google inte har kunnat eller velat lägga till den i indexet.
+
+## Kontrollera om sidan är indexerad
+
+Sök på `site:din-domän.se` följt av ett ord från sidans titel eller adress. Det ger en enkel indikation på om Google har en version av sidan. För en säkrare bedömning används Search Console, där företaget kan inspektera en specifik URL och se om den har hittats, genomsökts och indexerats.
+
+Om sidan är helt ny behöver den ofta tid. En publicerad sida blir inte automatiskt synlig nästa minut. En sitemap, tydliga interna länkar och en tekniskt fungerande sida ger Google bättre förutsättningar att hitta den, men ingen av dem garanterar en viss placering. Se till att sidan faktiskt går att öppna utan inloggning och att den inte av misstag är blockerad med `noindex` eller robots-regler.
+
+## Vanliga orsaker när sidan saknas eller syns dåligt
+
+### Sidan är inte tillgänglig eller indexerbar
+
+En sida som ger fel, kräver inloggning, omdirigerar konstigt eller blockeras för sökmotorer kan inte bli en stabil sökresultatssida. Kontrollera även canonical-taggar, så att sidan inte pekar på en annan adress som huvudversion. Om företaget nyligen har bytt domän, struktur eller CMS kan gamla och nya adresser dessutom behöva hanteras tydligt för att undvika förvirring.
+
+### Innehållet svarar inte på en tydlig fråga
+
+Google försöker ge användaren ett relevant svar. En sida med mycket allmän text om “kvalitet och service” ger få signaler om vilken tjänst företaget erbjuder, för vem och inom vilket område. Det betyder inte att man ska upprepa samma sökord i varje mening. Det betyder att rubriker, brödtext och sidans struktur ska förklara verkliga tjänster på ett språk som kunder använder.
+
+### Det finns flera liknande sidor
+
+Om en webbplats har många sidor som säger nästan samma sak kan sökmotorn få svårt att förstå vilken som ska visas. Det händer exempelvis när en tjänst beskrivs på flera tunna ortssidor eller när samma text har kopierats mellan olika erbjudanden. Slå hellre ihop eller förbättra svaga sidor än att skapa fler varianter utan eget värde.
+
+### Konkurrensen är större än sidan förutsätter
+
+En ny eller liten webbplats kan behöva tid att bli ett trovärdigt alternativ för breda sökningar. Det är normalt. Välj först mer specifika frågor där företaget faktiskt har ett bra svar, bygg tydliga tjänstesidor och se till att kontakt- och företagsinformation är konsekvent. Den bredare synligheten kan växa som en följd av att webbplatsen blir användbar.
+
+## Arbeta i rätt ordning
+
+Börja med de sidor som är viktiga för företagets kunder: startsida, tjänster, kontakt och eventuellt en sida om verksamheten. Kontrollera att de är publika, har begripliga titlar och länkas från andra relevanta sidor. Säkerställ därefter att mobilupplevelse och laddning fungerar, eftersom tekniska hinder kan göra en i övrigt bra sida svår att använda.
+
+Skriv sedan innehåll som svarar på frågor ni faktiskt får. En lokal tjänsteverksamhet kan förklara vad den gör, vilket område den arbetar i och hur en förfrågan går till. Ett konsultföretag kan förklara sina tjänster och hur ett första uppdrag börjar. I den bredare guiden om [SEO för småföretag](/blogg/seo-for-smaforetag) finns en stabil grund för hur innehåll, teknik och struktur samverkar.
+
+## Undvik snabba SEO-lösningar
+
+Länkköp, automatiskt massproducerade sidor och löften om förstaplats kan skapa mer risk än nytta. De löser sällan grundfrågan: varför ska just den här sidan vara det bästa svaret för en besökare? Håll i stället ordning på företagets information, förbättra befintliga sidor och följ upp förändringar med Search Console och verkliga kundförfrågningar.
+
+Undvik också att göra om allt på en gång. Om problemet gäller en viss tjänst eller ett visst område, börja där. Dokumentera vad ni ändrar och kontrollera om sidan blir enklare att förstå och om indexeringsstatusen förändras. Det gör arbetet både tryggare och mer lärorikt.
+
+## När ska ni be om teknisk hjälp?
+
+Be om hjälp när Search Console visar återkommande indexeringsfel, när flera viktiga sidor är blockerade eller när ni inte kan avgöra om problemet ligger i innehåll, teknik eller gamla omdirigeringar. En seriös genomgång ska först förklara vad som faktiskt observerats och vilka åtgärder som prioriteras. Den ska inte lova en viss ranking på ett visst datum.
+
+Altura Nova kan hjälpa företag att reda ut webbplatsens struktur och tekniska grund inom ramen för en [företagshemsida](/tjanster/foretag). För ett konkret problem går det också bra att [ta kontakt](/kontakt) och beskriva vilken adress och sökning ni har undersökt.
+
+## Kontrollera rätt sökning, på rätt plats
+
+Resultat kan skilja sig beroende på var sökningen görs, vilket språk som används och om Google känner till tidigare sökhistorik. Ett företag bör därför inte dra stora slutsatser från en enda sökning på den egna datorn. Testa med en neutral sökning och fokusera på frågor som en riktig kund skulle ställa, inte bara företagets exakta namn.
+
+För ett lokalt företag kan det exempelvis vara mer relevant att kontrollera en tjänst tillsammans med ett rimligt område än att söka på ett väldigt brett ord. För en specialist kan en längre fråga om ett specifikt problem vara mer relevant än en allmän branschterm. Det hjälper också innehållsarbetet: sidan ska bli tydlig för en verklig sökare, inte bara för en intern kontroll.
+
+## Gör ändringar som går att förklara
+
+Om ni ändrar en titel, skriver om en tjänstesida eller förbättrar en kontaktväg ska ni kunna förklara vilken fråga förändringen hjälper till att besvara. Den principen håller arbetet fokuserat. Ett mål kan vara att en kund snabbare ska förstå tjänsten, att Google ska kunna hitta en viktig URL eller att flera liknande sidor ska slås ihop till ett starkare svar.
+
+Spara gärna datum och en kort notering om större förändringar. Det gör det lättare att följa upp i Search Console och se vad som kan ha påverkat indexering eller trafik. SEO är sällan en enskild åtgärd; det är en följd av ett konsekvent och användbart webbplatsarbete.
+
+När ni ser att en viktig sida är indexerad, fortsätt ändå att granska den ur kundens perspektiv. En synlig sida som inte förklarar erbjudandet eller inte gör kontakt enkel har begränsat affärsvärde. Synlighet och användbarhet behöver förbättras tillsammans.
+
+## C03 — Modernisera företagshemsidan utan att börja om i blindo
+
+**Slug:** `modernisera-foretagshemsida`
+**Sökintention:** Problemlösning
+**Målomfattning:** 1 300–1 600 ord
+**Interna destinationer:** `/tjanster/foretag`, `/kontakt`
+
+En äldre företagshemsida behöver inte alltid ersättas helt. Ofta finns användbara delar att behålla: ett domännamn som kunder känner igen, texter som fortfarande förklarar en tjänst, bilder med verklig anknytning till verksamheten eller en struktur som bara behöver bli tydligare. Samtidigt kan ett försök att “bara fräscha upp” en sida bli dyrt om de verkliga problemen ligger i innehåll, mobilupplevelse eller teknisk grund.
+
+En bra modernisering börjar därför med att förstå vad som faktiskt behöver förbättras. Målet är inte att få sidan att se ny ut för sin egen skull. Målet är att göra den lättare att förstå, använda och förvalta för både kunder och företaget.
+
+## Kartlägg före du bestämmer lösning
+
+Gör en enkel inventering av de viktigaste sidorna: startsida, tjänster, kontakt och eventuella sidor som driver återkommande frågor. För varje sida kan ni fråga: Är innehållet fortfarande korrekt? Förstår en ny kund vad sidan handlar om? Fungerar den på mobil? Leder den till ett tydligt nästa steg? Är den tekniskt stabil nog att bygga vidare på?
+
+Samla även det ni redan vet från kunder och kollegor. Vilka frågor kommer ofta via telefon? Vilka tjänster har förändrats? Vilka bilder eller texter känns inte längre representativa? Titta i webbstatistik eller Search Console om det finns tillgängligt, men låt inte ett enskilt mätvärde styra allt. Kundernas verkliga frågor är lika viktiga som besöksdata.
+
+## Prioritera i tre nivåer
+
+### 1. Rätta det som hindrar kontakt
+
+Om telefonnummer är fel, formuläret inte fungerar, viktiga länkar är trasiga eller tjänsterna är svåra att hitta kommer sådana problem först. De påverkar kundens möjlighet att välja företaget direkt. Även en långsam mobilupplevelse hör ofta hit. Samla konkreta exempel på när och var problemen uppstår innan ni väljer åtgärd.
+
+### 2. Förtydliga budskap och struktur
+
+Nästa nivå är sådant som gör kunden osäker: en otydlig startsida, sammanblandade tjänster, gamla påståenden eller för mycket information utan ordning. Här kan en genomarbetad sidstruktur och enklare språk ge större effekt än ny grafik. En kund ska snabbt kunna se vad verksamheten erbjuder, vem den passar för och hur kontakt går till.
+
+### 3. Förbättra form och teknik när grunden bär
+
+När viktig information och kontaktväg fungerar är det läge att förbättra visuell konsekvens, bilder och sådant som gör upplevelsen mer behaglig. Om den tekniska grunden är föråldrad, svår att uppdatera eller instabil kan en större ombyggnad vara klok. Men det beslutet ska bygga på en verklig begränsning, inte på att en färgtrend har ändrats.
+
+## Bestäm vad som är värt att behålla
+
+Gamla sidor kan ha värde även om de inte ser moderna ut. En välskriven tjänstesida kan uppdateras och få en bättre kontaktväg. En URL som redan syns i sökresultat kan behöva bevaras eller hanteras försiktigt vid en större flytt. Verkliga projektbilder kan användas igen om de fortfarande representerar företaget. Det sparar tid och bevarar kontinuitet.
+
+Samtidigt ska inget bevaras enbart för att det redan finns. Dubbla tjänstesidor, gamla kampanjer, felaktiga kontaktuppgifter och text som inte längre beskriver verksamheten bör tas bort, skrivas om eller omdirigeras med en tydlig plan. Be alltid om en inventering av befintliga URL:er innan en större förändring, så att viktig trafik eller externa länkar inte tappas av misstag.
+
+## Gör en realistisk första version
+
+En modernisering kan ofta delas upp. Först kan ni lansera tydliga kärnsidor, en säker kontaktväg och korrekt mobilanpassning. Därefter kan fler exempel, guider eller specialfunktioner komma när innehåll och behov är klara. Det minskar risken att projektet blir stående för att allt ska bli perfekt samtidigt.
+
+Beskriv vad som måste vara med vid lansering och vad som är en förbättring efteråt. Exempel på sådant som ofta hör till första versionen är företagsnamn, erbjudande, prioriterade tjänster, kontaktuppgifter, integritetssida och en struktur som går att förstå. Ett stort bildarkiv eller fler bloggartiklar kan komma senare om de inte behövs för att kunden ska kunna fatta beslut.
+
+## Skydda sökbarhet och kundvägar
+
+När adresser ändras måste gamla URL:er hanteras med omsorg. En relevant gammal sida kan behöva leda vidare till den mest närliggande nya sidan, medan en gammal sida utan motsvarighet ibland ska få vara borta. Skicka inte allt till startsidan bara för att undvika en 404; det hjälper sällan den som klickar på en specifik gammal länk.
+
+Se också till att internlänkar och menyvägar kontrolleras före publicering. En modern sida med trasiga länkar skapar lika mycket osäkerhet som en gammal sida. Testa de viktigaste resorna: hitta tjänst, läsa information, ta kontakt och använda sidan på mobil.
+
+## Vem ska göra vad?
+
+Företaget kan bidra med fakta, prioriteringar, godkända bilder och snabba beslut. En webbleverantör kan hjälpa till att översätta det till struktur, text, design och teknik. Det fungerar bäst när ansvaret dokumenteras: vem samlar material, vem skriver utkast, när lämnas återkoppling och vem godkänner före lansering.
+
+Om ni behöver en ombyggnad snarare än små justeringar kan Altura Novas [företagslösning](/tjanster/foretag) ge en tydlig ram för arbetet. Först behövs dock en ärlig genomgång av det som finns, så att ni bygger vidare på rätt delar och ersätter det som faktiskt bromsar verksamheten.
