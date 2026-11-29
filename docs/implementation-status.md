@@ -2,6 +2,23 @@
 
 Senast uppdaterad 2026-11-29
 
+## Samtidiga utkast och kundåtkomst till underlag 2026-11-29
+
+Rättelsen verifierades mot `9996495` i den isolerade syntetiska stacken `altura_git_review_zor2ud_local`. En ny migration låser den öppna periodraden och därefter företagets aktiva inställningsrad med `FOR SHARE`. Låsen hålls till transaktionens slut. Kontrollen gäller manuella utkast, det äldre utkastflödet och godkännande. Vid avslag rullas hela skrivningen tillbaka. [Migration](../supabase/migrations/20261129134813_serialize_draft_checks_and_scope_document_claims.sql)
+
+| Två samtidiga databastransaktioner | Före rättelsen | Efter rättelsen |
+| --- | --- | --- |
+| Avstängning följd av försök att spara manuellt eller äldre utkast | Båda skrivningarna passerade | Båda väntade på commit och avvisades |
+| Periodlås följt av samma sparförsök | Båda skrivningarna passerade | Båda väntade på commit och avvisades |
+| Godkännande medan avstängning eller periodlåsning pågick | Avstängningen stoppade godkännandet. Periodlåset släppte igenom det. | Båda försöken väntade på commit och avvisades. Utkastet förblev ogranskat. |
+| Aktivt företag och öppen period | Båda utkasttyperna sparades och godkännandet lyckades | Samma utfall |
+
+PostgreSQL:s isolationstestare verifierade alla sju transaktionsordningarna mot förväntat utfall. I vart och ett av de sex avslagsfallen fanns bara provets ursprungliga händelse och utkast kvar. [Testspecifikation](../supabase/isolation/specs/draft_window.spec)
+
+Det gemensamma skyddet för underlagskoppling kontrollerar nu dokumentets kund med `can_access_customer`. Det äldre flödets andra RPC kontrollerar också den som slutför kopplingen. Före rättelsen kunde en medlem reservera en otilldelad kunds underlag och slutföra en annan användares reservation. Efter rättelsen nekades medlemmen i både det äldre flödet och EU-flödet. Proven visade att inget av de nekade sparförsöken lämnade en reservation. Samma två underlag kunde sedan kopplas av behöriga användare och båda länkarna till affärshändelserna stämde. Fyra riktade pgTAP-filer gav 78 godkända kontroller. Även 17 projekttester av databaskontraktet passerade. [Underlagsprov](../supabase/tests/bookkeeping_document_access.test.sql)
+
+**Nästa separata uppgift** är uppgraderingsprovet från en fylld `d158f51`-databas med tidigare migrationshistorik.
+
 ## Rättelser efter Git-granskningen 2026-11-29
 
 - **Marknadsredaktörer.** Standardpolicyn ger redaktören läs-, skapande- och ändringsrätt inom `altura_nova`. Den publika läsningen av publicerade och förfallna schemalagda artiklar följer befintlig policy. En betrodd operatör ger redaktörsrätt i marknadsprojektets Supabase Auth genom att sätta `app_metadata.marketing_editor` till det booleska värdet `true`. Företagsroll eller användarredigerad metadata ger ingen sådan rätt. En ändrad tilldelning får genomslag när en ny åtkomsttoken utfärdas. Installationer med egen redaktörspolicy behåller sin behörighetsmodell.
@@ -9,7 +26,7 @@ Senast uppdaterad 2026-11-29
 - **Periodlås och EU-bokföring.** Efter grundinställningen ger plattformsoperatören ett separat godkännande per funktion och företag. Uppdatera exakt företagets rad i `company_accounting_settings` med betrodd `service_role` och verifiera det returnerade värdet för `period_lock_approved` eller `eu_service_vat_approved`. Båda börjar som `false` även för tidigare aktiva företag. Sätt respektive flagga till `false` för att återkalla den. Databasen kontrollerar godkännandet vid periodlås, vid sparande av EU-rader och när verifikationsraderna skrivs vid granskad eller direkt bokföring. Den lokala Hubben visar respektive val när företaget har godkänts.
 - **Bankavstämning.** Bekräfta och ångra återföringspar kräver aktiv bokföring. Båda operationerna tar ett delat radlås på företagets inställningar som hålls tills transaktionen avslutas.
 - **Riktad verifiering.** I den syntetiska `altura_git_review_zor2ud_local` passerade 56 pgTAP-kontroller, varav 29 i det nya provet. Det omfattade vanlig användare och redaktör, företagsspecifika godkännanden, EU-underlag, återkallelse mellan utkast och bokföring i båda bokföringsvägarna, periodlås och återföringspar. Ett separat transaktionsprov bevarade en snävare befintlig redaktörspolicy i båda installationsvägarna. 21 riktade projekttester, typkontroll och riktad lint passerade. [Databasprov](../supabase/tests/pilot_write_permissions.test.sql)
-- **Öppet.** De två P2-fynden kvarstår: samtidig avstängning eller periodlås vid utkast och granskning, samt kundåtkomst i det äldre underlagsflödet. Det fullständiga uppgraderingsprovet från en fylld `d158f51`-databas med tidigare migrationshistorik återstår.
+- **Öppet efter P1-commiten.** Granskningen identifierade även samtidig avstängning eller periodlås vid utkast och granskning, samt kundåtkomst i det äldre underlagsflödet. Det fullständiga uppgraderingsprovet från en fylld `d158f51`-databas med tidigare migrationshistorik återstår.
 
 ## Uppladdat underlag till manuellt EU-utkast 2026-11-29
 
