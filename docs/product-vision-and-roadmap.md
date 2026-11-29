@@ -1,10 +1,10 @@
 # Altura Nova Hub: produktvision och roadmap
 
-> **Status från 23 augusti 2026:** Detta är en villkorad långsiktsvision, inte
-> den aktuella leveransplanen. Den styrande kortsiktiga strategin finns i
-> [`strategic-pivot-2026-08-23.md`](strategic-pivot-2026-08-23.md). Ingen
-> utbyggnad mot full Spiris- eller Fortnox-bredd ska prioriteras före bevisad
-> efterfrågan, betalningsvilja och återkommande användning.
+> **Aktuell Hub-prioritering från 24 november 2026:** Bokföring är Hubs
+> huvudprogram. Den ersätter den tidigare prioriteringen av webbstudio/CRM för
+> Hubben, men ändrar inte marknadswebbens erbjudande eller priser. Befintliga
+> sidomoduler bevaras som tillval. Se
+> [`implementation-status.md`](implementation-status.md) för faktiskt läge.
 
 ## Syfte
 
@@ -52,19 +52,20 @@ fullständig och kostnadsfri användare.
 
 ## Informationsarkitektur
 
-Hubbens huvudområden är:
+Hubbens målstruktur är:
 
 1. Översikt
-2. Kunder & affärer
-3. Ekonomi
-4. Dokument
-5. Processer
-6. Integrationer
-7. Inställningar
+2. Bokföring
+3. Underlag
+4. Rapporter
+5. Bokslut
+6. Företag & inställningar
 
-Befintliga routes ska bevaras. Navigationen får grupperas visuellt och byggas ut
-med undersidor, men routes får inte flyttas eller tas bort utan en separat
-migreringsplan.
+Befintliga routes ska bevaras. CRM, kunder/prospektering, fakturering,
+uppgifter, processer och integrationer är separata tillval tills vidare.
+Navigationen får grupperas visuellt, men routes får inte flyttas eller tas bort
+utan en separat migreringsplan. Företag vars bokföring administreras ska alltid
+skiljas från deras kunder.
 
 ## Roller och åtkomst
 
@@ -98,26 +99,17 @@ ska stoppa okända, motsägelsefulla eller ofullständiga uppgifter.
 
 ## Stegvis roadmap
 
-1. **Navigation och domängrund:** gemensam informationsarkitektur, roller,
-   organisationspolicyer och tydliga produktgränser.
-2. **Ekonomiöversikt:** begriplig status, arbetsköer, granskningsbehov och
-   säkra genvägar till nästa steg.
-3. **Smart bokföringsingång:** lokal fritexttolkning ovanpå sju deterministiska
-   regler, med synlig confidence, följdfrågor och stoppskäl.
-4. **Bokföringsgrund och rapporter:** kontoplan, perioder, verifikationer,
-   huvudbok, resultat- och balansrapporter med obruten spårbarhet.
-5. **Leverantörsunderlag:** dokumentinsamling, tolkning, attest och koppling till
-   affärshändelser.
-6. **Bank och avstämning:** först kontrollerad CSV-import, därefter godkända
-   bankintegrationer och avstämningsstöd.
-7. **Försäljningsautomation:** offerter, avtal, fakturaflöden, påminnelser och
-   kunduppföljning.
-8. **Planering och tillgångar:** budget, projekt, kostnadsställen,
-   anläggningstillgångar och uppföljning.
-9. **Betalda integrationer:** prioriteras först efter tydlig affärsnytta,
-   dataskyddsbedömning, kostnadsbeslut och fallbackplan.
-10. **Avancerad ekonomi:** lön, bokslut, deklaration, skatt och andra områden som
-    kräver särskild juridisk och redovisningsmässig kvalitetssäkring.
+1. **Företagsväxling och behörigheter:** tydlig aktiv organisation,
+   företagsavgränsad åtkomst, cache och utkast.
+2. **Direkt kontering och kontoplan:** datum, beskrivning, underlag, kontosökning,
+   konteringsrader, differens, moms och utkast.
+3. **Huvudbok och kärnrapporter:** append-only-verifikationer som enda källa för
+   huvudbok, resultat och balans.
+4. **Moms och avstämning:** rapportering, bank/kassa och kontrollerad avstämning.
+5. **Bokslut:** bokslutsposter, årets resultat, årslåsning och ingående balanser.
+
+Fritext, dokumenttolkning eller AI får bara bli framtida hjälpmedel runt den
+direkta konteringen; de får aldrig ersätta den eller bokföra självständigt.
 
 Varje steg ska kunna pilotverifieras isolerat. Produktionsdata och
 produktionsprojekt får inte användas som testmiljö.

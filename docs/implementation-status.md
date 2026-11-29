@@ -1,0 +1,530 @@
+# Implementeringsstatus: Hub-omstrukturering
+
+Senast uppdaterad 2026-11-29
+
+## Uppladdat underlag till manuellt EU-utkast 2026-11-29
+
+- När en rad klassas som EU-tjänsteunderlag kan användaren välja en uppladdad fil från det aktiva företaget, med dokumentflödet påslaget i den lokala Hubben. Valet är frivilligt. Fakturan behöver inga förifyllda dokumentuppgifter för manuell kontering.
+- Utkast, underlagskoppling och skydd av originalfilen sparas atomärt. Databasen kontrollerar företag och dokumentåtkomst. Befintliga kopplingar skyddas även mot en ny begäran via det äldre dokumentflödet. Samma begäran med samma fil återger samma utkast. A4:s underlagsrelation och länkar återanvänds. [Migration](../supabase/migrations/20261129011941_link_manual_eu_draft_document.sql)
+- I den syntetiska återställningskopian sparades en ny Workspace-testfaktura via Hubbens serveråtgärd och bokfördes som A1 i ett nytt testföretag. Fakturan och verifikationen länkade åt båda håll och den signerade originallänken gav samma filinnehåll. Annat aktivt företag nekades åtkomst och kunde heller inte använda dokument-ID:t i ett utkast. Omförsök, byte av fil med samma sparnyckel och försök att skapa en dubbel koppling verifierades. Den äldre svenska kvittokedjan kontrollerades också.
+- Dagsurvalet gav 153,00 i ruta 21, 38,25 vardera i ruta 30 och 48 samt 0,00 i ruta 49 före avrundning. 24 riktade projekttester, 38 pgTAP-kontroller, typkontroll och lint för berörda filer passerade.
+
+## Leverantörsåterställning 2026-11-29
+
+Den syntetiska Supabase-stagingmiljön i Stockholm är aktiv. Supabase listade
+ingen fysisk backup och PITR var avstängt. Provet stannade före
+kontrollposterna eftersom ingen återställningspunkt kunde väljas.
+Produktionsplan och kostnadsgodkännande för ny målmiljö återstår.
+[Planstöd och exakt körplan](backup-and-restore.md#kontroll-av-leverantörsåterställning-2026-11-29)
+
+## Lokalt återställningsprov 2026-11-29
+
+Databas och kvittofiler återställdes från den fristående syntetiska teststacken
+till ett nytt lokalt projekt. Verifikationsnummer, rader, saldon, moms,
+periodlås, pilotgodkännanden och aktiveringsstatus matchade. Det bokförda
+kvittots originallänk fungerade i målappen och ett annat aktivt företag
+spärrades. Alla fyra objekt matchade sitt SHA-256-manifest. Lokal
+återställning till verifierad appåtkomst tog cirka 2 minuter och 20 sekunder.
+105 pgTAP-kontroller och hela den lokala API-integrationen passerade.
+Leverantörsåterställning och RPO/RTO för den avsedda driftmiljön återstår.
+[Genomförda steg och driftkontroller](backup-and-restore.md#lokalt-återställningsprov-2026-11-29)
+
+## Pilotgodkännande per företag 2026-11-29
+
+Första bokföringsinitieringen kräver en rad för det aktuella företaget i `public.accounting_pilot_approvals`. Utan raden svarar databasen med `42501` innan den skapar inställningar, kontoplan, räkenskapsår, perioder eller revisionshändelse. Hubben visar **Företaget väntar på pilotgodkännande** tills raden finns. Ägare eller administratör kan därefter köra grundinställningen.
+
+### Så ges godkännandet
+
+En ansvarig Altura Nova-operatör med tillgång till den avsedda miljöns betrodda Supabase-`service_role` registrerar det godkända företagets UUID. Projektet har ingen separat plattformsadministratörsroll för Hubben. Använd den befintliga serverklienten med servicebehörighet för att lägga till raden, efter att företags-ID och pilotbeslut har verifierats.
+
+```js
+const { error } = await serviceClient
+  .from("accounting_pilot_approvals")
+  .insert({ organization_id: approvedOrganizationId });
+if (error) throw error;
+```
+
+Databasen sparar godkännandetid och tillåter en rad per företag. Inloggade företagsmedlemmar får läsa godkännandet för sina egna företag. Företagets ägare och administratörer saknar skrivbehörighet till godkännandet. Godkännandet skapar ingen bokföring förrän behörig användare kör grundinställningen. Tidigare aktiva företag behåller sin status utan retroaktivt godkännande. Tidigare avstängda företag förblir avstängda även om ett pilotgodkännande registreras. [Migration](../supabase/migrations/20261129002521_require_accounting_pilot_approval.sql)
+
+### Verifierat i den fristående testmiljön
+
+- Migrationen applicerades i `altura_activation_fzilm3_local`. API-provet initierade ett godkänt syntetiskt företag. Ägaren och administratören i jämförelseföretaget nekades både egen tilldelning och initiering. Kontroller med servicebehörighet visade noll delposter i de fem berörda tabellerna. Efter plattformens godkännande kunde samma företag initieras.
+- pgTAP verifierade att ett tidigare aktivt företag kan initiera ett räkenskapsår utan pilotgodkännande, och att ett tidigare avstängt företag förblir avstängt både med och utan godkännande.
+- Autentiserade HTTP-prov mot produktionsbygget visade väntemeddelandet utan formulär, formuläret efter godkännande och bevarad läsåtkomst till en äldre verifikation i ett avstängt företag.
+- Hela den lokala API-integrationen, 105 pgTAP-kontroller, 150 projekttester, typkontroll, lint och produktionsbygge passerade. Ändringarna ligger lokalt för granskning.
+
+## Teknisk aktiveringskontroll 2026-11-29
+
+**Besked: avvakta med skarp aktivering.** Företagsisolering, återkallelsespärrar, kvittokedja, EU-omförsök, rapportläsning och periodlås passerade i en ny lokal miljö. [Pilotbeslutet](pilotbeslut-2026-11-28.md) är fortfarande ett beslutsförslag.
+
+### Miljö och kontroller
+
+- Arbetskatalogens aktuella källor, inklusive ocommittade och ospårade filer, kopierades till `/private/tmp/altura-activation-fZiLM3`. Kopian fick egna miljövärden, projekt-ID `altura_activation_fzilm3_local`, API på 57421, databas på 57422 och Hub på 57430. Den använde syntetisk seed, egna användare och egna Docker-volymer. Inga anrop riktades mot pilotdatabasen med A1–A6 och decemberlåset, staging eller produktion.
+- Alla 21 befintliga migrationer kördes från tom databas. Efter reproduktion av felen applicerades rättelsen som migration 22. CLI-historiken stämde med samtliga 22 filer. Slutprovet upprepades med ett nytt företagspar och en autentiserad ägarsession. Företag Alfa hade ID `9713eec7-158d-4e89-b739-500f89fb6cc3`, Beta `af364dc1-f5fb-475f-b17d-81f4ebf53fed`.
+- Hela den lokala API-integrationen, 102 pgTAP-kontroller, 150 projekttester, typkontroll, lint och ordinarie produktionsbygge med Turbopack passerade. Hub-sidor, formuläråtgärder och signerad originallänk provades över lokal HTTP. Bokföring och omförsök provades också mot inloggade RPC:er. Supabase Security Advisors gav en varning om skrivpolicyn för den separata marknadstabellen `public.posts`.
+
+Efter slutprovet stoppades granskningsstacken. Både databas- och lagringsvolymen finns kvar. För lokal granskning kan följande kommandon köras **från den separata testkopian**. Testkopians `audit.mjs reads` kan därefter köras med Node för att upprepa läskontrollerna med den syntetiska användaren.
+
+```sh
+cd /private/tmp/altura-activation-fZiLM3
+node_modules/.bin/supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+npm run start -- --hostname 127.0.0.1 --port 57430
+```
+
+### Aktivering och återkallelse
+
+| Åtgärd i Alfa | Observerat resultat |
+| --- | --- |
+| Ägaren kör grundinställningen i Hubben för kalenderåret 2026 | Alfa aktiverades. Samma ägares Beta hade fortsatt inga räkenskapsår, utkast, verifikationer eller rader. Försök att spara i Beta avvisades. |
+| Tilldela och återkalla ägarens direktbokföringsrätt | Direktbokföring av eget utkast spärrades efter återkallelsen. Ägaren kunde fortfarande spara och godkänna för granskad bokföring. Integrationssviten verifierade också rollbyte, separata utförar- och godkännarfält samt samtidiga direktomförsök. |
+| Stäng av företaget | Testadministratören satte `company_accounting_settings.accounting_enabled = false` på exakt Alfas rad och kontrollerade det returnerade värdet. Sparande av manuellt utkast, nytt godkännande, granskad bokföring, direktbokföring även med personlig tilldelning, lås av öppen period och upprepad grundinställning stoppades. |
+| Läs efter företagsavstängning | Utkast behöll sina statusar. Ägaren kunde läsa arbetskön, bokförda verifikationer, kvitto och originalfil, huvudbok och samma momsbelopp. Verifikations- och dokumentlänkarna gav ingen åtkomst med Beta som aktivt företag. |
+
+**Åtgärdade fel.** På den ursprungliga migrationskedjan kunde grundinställningen återaktivera ett uttryckligen avstängt företag. En ägare kunde också godkänna ett utkast och låsa en öppen period efter avstängningen. Migrationen skyddar en befintlig avstängd inställning vid ny initiering. Statusbyten till godkänt, bokfört eller låst kontrollerar och låser företagets inställningsrad i transaktionen. Hubben visar avstängningen och döljer motsvarande formulär. Fyra nya pgTAP-kontroller täcker regressionsfallen och läsning av det kvarvarande utkastet. [Migration](../supabase/migrations/20261128231337_guard_disabled_accounting.sql) · [Databastester](../supabase/tests/accounting_phase_c.test.sql)
+
+### Verifikationer, underlag och rapporter
+
+| Testföretagets verifikation | Huvudbok i SEK | Underlag och moms före avrundning |
+| --- | --- | --- |
+| A1, svenskt inköp 28 november | Debet 5460 100,00 och 2641 25,00. Kredit 1930 125,00. | Syntetiskt kvitto laddades upp, granskades och blev ett utkast via Hubben. Länkarna fungerade i båda riktningarna och den signerade länken återgav originalfilens innehåll. Dagsurvalet gav 25,00 i ruta 48 och −25,00 i ruta 49. |
+| A2, EU-tjänst motsvarande pilotens A6, 2 november | Debet 4535 153,00 och 2645 38,25. Kredit 2614 38,25 och 1930 153,00. | Efter första köpet visade Hubben 153,00 i ruta 21, 38,25 vardera i ruta 30 och 48 samt 0,00 i ruta 49. Manuell registrering saknar underlagskoppling och A2 visade ingen kvittolänk. |
+| A3, ytterligare ett giltigt EU-utkast | Samma datum, belopp, beskrivning och rader som A2. | Två samtidiga postningsanrop och ett senare omförsök för A2:s utkast återgav samma verifikations-ID. Exakt en verifikation fanns för händelsen. Det andra utkastet fick eget ID och A3. Dagsurvalet efter båda köpen gav 306,00 / 76,50 / 76,50 / 0,00 i ruta 21 / 30 / 48 / 49. |
+
+EU-kontona 4535, 2614 och 2645 lades till bara i testföretagets kontoplan. Huvudbokens bankkonto visade krediter på sammanlagt 431,00 kr och länkar till precis dessa tre verifikationer. Integrationsprovet kontrollerade även nummerserie per år, samtidiga separata nummer, aktiva konton, balansering och skrivskydd för bokförda poster.
+
+### Periodlås och sent upptäckt post
+
+Ägaren låste **november i testföretaget** via Hubben. Periodraden registrerade ägaren. Servern stoppade bokföring av ett tidigare godkänt utkast och godkännande av ett ogranskat utkast. Ett nytt manuellt utkast med novemberdatum stoppades redan vid sparandet. Ett sent syntetiskt novemberkvitto gick att ladda upp och spara dokumentuppgifter för. Nästa steg, att skapa bokföringsutkastet för den stängda perioden, avvisades. Underlaget var kvar utan affärshändelse. Antalet verifikationer var tre och samma rapportbelopp samt underlagslänkar kunde läsas efter låsningen.
+
+Det finns inget ordinarie flöde för upplåsning eller för att flytta ett obokfört novemberutkast till en annan period. Återföring förutsätter en befintlig manuell originalverifikation utan moms. **Vilket datum och vilken period en sent upptäckt post ska få är en öppen redovisningsfråga.** Pilotbeslutet anger ingen hantering.
+
+### Kvar före skarp aktivering
+
+- **Styrd utrullning.** Databasen kräver nu uttryckligt pilotgodkännande före första aktivering. Utse operatör och fastställ besluts- och återkallelserutinen för den skarpa miljön. Företagsåterkallelse i provet krävde administrativ databasåtkomst. Personliga direktbokföringsrätter administreras separat.
+- **Produktionslik verifiering.** Produktionsbygget kördes med lokal datamiljö. Periodlås och manuell EU-inmatning är lokalt avgränsade i Hubben. Lokal återställning är verifierad. Drift-, återställnings- och felhanteringsflöden för den avsedda skarpa miljön återstår att godkänna. Den nuvarande återföringen täcker bara manuella original utan moms.
+- **Redovisnings- och verksamhetsbeslut.** Bekräfta behörighetsmatris, rättelser, första räkenskapsårets gränser och sena poster. Grundinställningen skapar kalenderår och använder kvartalsmoms som startvärde. Altura Nova har uppgett årsmoms. Den manuella EU-konteringens belopp är lokalt verifierade, men EU-stöd ligger utanför pilotförslaget och saknar godkänd underlagsrutin och extern redovisningsgranskning. Redovisningsmässig och juridisk bedömning av kundlöftena återstår.
+
+## Pilot för direktbokföring 2026-11-28
+
+- Rätten är av som standard och gäller per namngiven ägare och företag. På Bokföring under Din åtkomst kan en aktuell ägare tilldela eller återkalla rätten för en ägare i samma företag, även sig själv. Databasen loggar uttryckliga tilldelningar och återkallelser och kontrollerar aktuell ägarroll och tilldelning vid bokföring. Medlemskap som tas bort eller upphör att vara ett ägarmedlemskap förlorar rätten. Ägarrollen kan tilldelas av en befintlig ägare i företaget.
+- Piloten gäller aktiverad bokföring för enskild firma med kontantmetoden och SEK. Ägaren sparar först ett eget manuellt utkast och väljer sedan Bokför direkt i serie A i arbetskön. Det befintliga valet att godkänna och sedan bokföra finns kvar för utkast som ska granskas.
+- Båda vägarna använder samma bokföringstransaktion med periodspärrar, balansering, kontovalidering och nummerserie. Direktbokföring loggar utföraren och lämnar godkännarfälten tomma. Granskad bokföring sparar den faktiska godkännaren. Piloten är avgränsad till den lokala testmiljön.
+- **Kontroller.** Lokal API-integration passerade med samtidiga omförsök, återkallelse under aktiv session, rollbyte, företags- och utkastgränser, periodspärr, konto och båda revisionsspåren. Bokföringens 20 riktade pgTAP-kontroller, 145 projekttester, typkontroll, lint och Webpack-produktionsbygge passerade. Supabase Advisors rapporterade RLS-varningar för befintliga tabeller.
+- **Öppen produktfråga.** EU-köpta tjänster med omvänd betalningsskyldighet, inklusive Google Workspace-fakturor med 0 % moms på fakturan, stöds inte i pilotens regelmotor eller momsunderlag. De får inte klassas som vanliga momsfria inköp eller vanliga svenska inköp med 25 % moms. Om Hubben ska användas för Altura Novas fullständiga bokföring för 2026 krävs separat beslut om begränsat stöd för EU-köpta tjänster och extern redovisningsgranskning före verklig bokföring. Stöd byggs inte medan funktionsutvecklingen är pausad. Frågan lovar inte bredare EU-handel.
+
+## Isolering av testföretag 2026-11-28
+
+- pgTAP räknade sex kvarlämnade onboarding-företag tillsammans med de två avsedda seedföretagen. Integrationstestets gemensamma API-radering stoppades av skyddet för bokförda verifikationer och städfelet ignorerades.
+- pgTAP kräver fortfarande exakt två seedföretag, identifierade med både fasta ID:n och organisationsnummer. På den lokala stacken städar integrationstestet bara företag som den aktuella körningen skapat. Den lokala städningen tar först bort körningens egna bokförda rader och verifikationer i samma transaktion. Städningen rapporterar fel.
+- Hela pgTAP-sviten passerade med 98 av 98 kontroller. Två lokala integrationskörningar i följd passerade med exakt samma 29 företags-ID:n före och efter varje körning. Befintliga lokala företag, inklusive tidigare testrester, bevarades.
+
+## Verifikationsregistrering och bokföringsgrund 2026-11-28
+
+- Verifikationsregistret visar det aktiva företagets bokförda verifikationer med sökning, stabil sortering och 25 träffar per sida. Ny verifikation öppnar två tomma rader med företagets hela aktiva kontoplan, radtext, debet, kredit och uttrycklig momsklassning. Serie A används i denna etapp. Utkast går vidare till den befintliga granskningskön.
+- Ogiltiga belopp ger radfel och ofullständig summering. Ett valideringsfel bevarar inmatningen. Desktopetiketterna kan döljas utan att fälten döljs. Tangentbordsfokus följer tillagd rad och flyttas till en kvarvarande rad vid borttagning.
+- Migrationen `20261127212940_journal_registration.sql` anpassar unikheten till räknaren per företag, räkenskapsår och serie. Befintliga verifikationsnummer och räknare bevaras. En återanvänd sparbegäran med identiskt innehåll ger samma utkast. Annat innehåll med samma nyckel avvisas.
+- Rapport och kontotransaktioner använder gemensamma datumgränser och läser hela urvalet i stabilt sorterade sidor. Verifikationsdetaljen hämtar också alla rader. Huvudboken använder dessutom tidigare bokförda rader till ingående saldo.
+- **Databas och kod.** Migrationen applicerades i den isolerade lokala Supabase-stacken. Autentiserade integrationstester verifierade A1 i två år, A2 och A3 vid samtidiga separata bokföringar, omförsök vid sparande och bokföring, behörigheter och låst period. Konto 9731 låg efter de första 30. Dess 1 001 debetrader gav 10,01 kr i både huvudbok och kontodetalj. Hela verifikationen innehöll 1 002 rader och balanserade. 15 bokföringskontroller i pgTAP, 145 projekttester, typkontroll och riktad lint passerade.
+- **Webbläsare.** I befintlig autentiserad Chrome-flik mot lokal Webpack registrerades, godkändes och bokfördes 20 rader som A2. Registret hittade A2 och öppnade alla 20 radtexter, med 100,00 kr på vardera sidan. Ogiltigt belopp, en differens på 0,01 kr, radfokus, desktop och 390 px mobilbredd kontrollerades. Efter byte till medlemsföretag B var registret tomt och direktlänken till A:s A2 gav 404.
+- Webbläsarprovet kördes med `HUB_LOCAL_BUNDLER=webpack` i den isolerade arbetskopian. Den tidigare Turbopack-begränsningen kvarstår.
+
+## Aktuell produktprioritering
+
+Altura Nova Hub utvecklas med bokföring som huvudprogram. Målet är en trygg,
+stegvis ekonomiarbetsyta för Altura Nova 2026 och senare för företag med
+separat tilldelad åtkomst. Marknadswebbens erbjudande och priser ändras inte.
+CRM, prospektering, fakturering, uppgifter, processer och integrationer finns
+kvar som tillval och är inte behörighetskontroller.
+
+## Genomförda etapper
+
+- Gjorde Bokföring och Underlag till primära områden i Hub-navigeringen.
+- Samlade befintliga sälj- och arbetsmoduler under den hopfällbara gruppen
+  Tillval utan att flytta routes eller ändra data.
+- Gjorde Översikt till en ekonomiarbetsyta med ingångar till bokföring och
+  underlag. Den hämtar inte längre CRM-, faktura- eller uppgiftsdata.
+- Visar bokföringsstatus endast när den befintliga bokföringsdatabasen är
+  tillgänglig; annars visas ett ärligt tomläge utan saldon eller nyckeltal.
+- Uppdaterade styrdokumenten och markerade den tidigare Hub-prioriteringen
+  som historik.
+- Lade till företagsväxling för användarens egna medlemskap. Det aktiva
+  företaget lagras i en HTTP-only cookie men väljs alltid om från den
+  inloggade användarens medlemskap på servern.
+- Verifierar ett begärt företagsbyte med både `organization_id` och `user_id`
+  innan cookie sätts. Ett administratörskonto får därmed ingen åtkomst till
+  företag där det saknar medlemskap.
+- Visar aktivt företag och befintligt öppet räkenskapsår i arbetsytan. När
+  räkenskapsår inte är konfigurerat visas det uttryckligen.
+- Genomför ett fullt sidbyte vid företagsbyte och varnar om att osparade
+  formulär lämnas kvar, så klienttillstånd och utkast inte blandas mellan
+  företag.
+- Binder bokföringsformulär till företagets ID vid rendering. Om aktivt
+  företag har ändrats i en annan flik avvisar serveråtgärden formuläret i
+  stället för att spara dess innehåll i det nya företaget.
+- Lade till en första avgränsad vy för direkt kontering: datum, beskrivning,
+  sökbart konto från företagets kontoplan, rader för debet/kredit, exakta
+  öresummor, differens och tillägg/borttag av rader. Vyn kan bara spara ett
+  utkast när befintliga flaggor, kontoplan och räkenskapsår är aktiva.
+- Förberedde migrationen
+  `20261124120000_manual_bookkeeping_drafts.sql`. Den lägger en separat
+  `save_manual_bookkeeping_draft`-RPC som återvaliderar medlemskap, konfiguration,
+  öppen period, aktiva konton och balansering innan utkast och auditpost skapas.
+  Manuell kontering bokför inte direkt och kräver fortsatt granskning.
+- Färdigställde den manuella kedjan i arbetsytan: sparade utkast visar sina
+  konteringsrader, behörig ägare/admin kan godkänna och bokföra dem, och en
+  bokförd verifikation öppnas på en separat företagsavgränsad sida med sina
+  rader och debet-/kredittotaler.
+- Lade till löpande huvudbok, resultat- och balansrapport från enbart bokförda
+  verifikationer. Rapporterna är företags- och datumavgränsade, länkar vidare
+  till kontotransaktioner och verifikationer, och visar om ett konto saknar
+  explicit kontoartsmappning. Ingående balans räknas från tillgänglig bokförd
+  historik och får inte tolkas som noll när sådan historik saknas.
+- Lade till `20261124135141_validate_manual_journal_posting.sql`. Vid själva
+  bokföringen kontrollerar den att varje konto fortfarande är aktivt och
+  tillhör rätt företag. Därmed kan ett utkast inte bokföras mot ett konto som
+  har inaktiverats efter granskningen.
+- Lade till `20260922133620_create_marketing_posts.sql` omedelbart före den
+  befintliga marknadsmigrationen. Den skapar den saknade, avsedda
+  `public.posts`-basen (tabell, index, uppdateringstrigger, RLS, begränsade
+  grants) idempotent. Den historiska scope-migrationen lämnas orörd och
+  fortsätter att sätta befintliga poster till `legacy` samt endast publicera
+  schemalagda/publicerade Altura Nova-poster.
+
+## Kontroller och begränsningar
+
+- Ingen extern databas, extern miljö eller funktionsflagga har ändrats.
+  En ny lokal/kommande migration har lagts till; den utökar inte befintliga
+  postrader och begränsar strukturella tabellprivilegier för `posts`.
+- Den befintliga bokföringssidan är fortsatt en begränsad förhandsversion;
+  den stöder inte verklig bokföring utan separat granskning och aktivering.
+- Rapporter, bokslut och företagsväxling har inte skapats som tomma sidor.
+- Regelverk måste kontrolleras mot aktuella officiella källor och granskas av
+  redovisnings- och juridisk kompetens när en faktisk regel implementeras.
+- API/RLS-verifieringen kördes i en separat temporär kopia med enbart
+  loopback, syntetiska användare och syntetisk data. Samma användare kunde
+  läsa data och räkenskapsår i två medlemsföretag; ett tredje företag var
+  osynligt. Obehörig läsning, direkt skrivning och manuellt konteringsutkast
+  mot det tredje företaget avvisades.
+- Direkta konteringens migration och `save_manual_bookkeeping_draft` kördes
+  lokalt. Ett behörigt manuellt utkast sparades i aktivt medlemsföretag och
+  samma RPC avvisade det obehöriga företaget.
+- Bokförda verifikationer och rader saknar direkta skrivbehörigheter och
+  skyddas även av oföränderlighetstriggers. Bokföringen använder ett fast
+  idempotensnyckelmönster per utkast, så parallella omförsök återger samma
+  verifikation i stället för att skapa en till.
+- Den rena Hub-baslinjen saknade tidigare den historiska marknadsbloggtabellen
+  `public.posts`, trots att `20260922133621_separate_altura_nova_marketing_posts.sql`
+  förutsätter den. Den nya föregående migrationen löser beroendet utan att
+  skriva om historiken eller hoppa över marknadsmigrationen. En separat,
+  nyskapad lokal stack med syntetisk data har verifierat hela kedjan.
+
+## Verifierat
+
+- Manuell radtolkning avvisar ogiltigt kontoformat, tomma/tvetydiga rader och
+  obalans samt bevarar exakt öreshantering.
+- Statisk migrationskontroll bekräftar att den nya RPC:n innehåller serverkontroll
+  av företagsbehörighet, räkenskapsperiod, kontoplan, balans och explicit grant.
+- Full Node-testsvit (138 tester), TypeScript och ESLint passerar efter
+  ändringen.
+- En isolerad, ren lokal Supabase-stack applicerade samtliga migrationer,
+  inklusive posts-bas och marknadsscope, och laddade syntetisk seed utan
+  specialfall. Lokal pgTAP passerar (91 tester) och den syntetiska
+  API/RLS-integrationssviten passerar efter företagsväxlings- och
+  manuella-konteringstesterna.
+- Direktkonteringens hela kedja har körts lokalt med syntetiska data:
+  manuellt utkast, godkännande, parallell bokföring, läsning av två
+  verifikationsrader och idempotent återspelning. Sviten avvisar även
+  obehörig användare, otillgängligt/inaktiverat konto, låst period samt
+  ändring eller radering av bokförda data. pgTAP passerar med 93 tester.
+- Produktionsbygget inkluderar den skyddade verifikationsrouten.
+- Rapportberäkningen har en oberoende syntetisk testbok med föregående period,
+  datumgräns och rättande/senare poster; den kontrollerar att huvudbok,
+  resultat och balans stämmer inbördes.
+- En återanvändbar lokal browser-fixture har förberetts med slumpade,
+  syntetiska inloggningsuppgifter i systemets tempkatalog och uttrycklig
+  städning. Den körs endast när `supabase/.temp` saknar fjärrlänk. I den
+  aktuella originalkatalogen finns en sådan länk, så seed och fixture stoppades
+  korrekt innan någon browserkontroll kunde köras. Använd en isolerad kopia
+  utan `.temp` vid lokala browserprov. Fixture-verktyget hör till provmiljön.
+
+## Senaste lokala browserverifiering (2026-11-27)
+
+- I en isolerad kopia utan hemligheter eller fjärrlänkning startade Hubben
+  mot den befintliga loopback-Supabase-stacken med Webpack. Turbopack är
+  fortsatt blockerad: dess CSS-importupplösning startar felaktigt i
+  `/private/tmp` och hittar därför inte `tailwindcss` trots en lokal
+  `node_modules`-katalog.
+- En syntetisk ägare loggade in i browser-fixturen. I UI:t skapades 2026 års
+  lokala bokföringsgrund med tolv öppna perioder och startkontoplan.
+- Ett manuellt utkast på 125,00 kr (1930 debet, 3044 kredit, 2026-02-15)
+  visades balanserat. Rapporterna var fortfarande tomma efter att utkastet
+  sparats, vilket bekräftar att utkast inte påverkar rapporterna.
+- Samma utkast godkändes och bokfördes med dubbelklick. Exakt en verifikation
+  A1 skapades. Resultatrapport, balansrapport och huvudbok visade därefter
+  125,00 kr enligt den oberoende förväntningen. Kontolänken gick vidare till
+  transaktionen och vidare till den låsta verifikationen med två rader.
+- Med juni som urval visade resultatrapporten 0,00 kr för perioden, medan
+  balansrapporten visade 125,00 kr som ej omfört resultat hittills i året och
+  huvudboken visade 125,00 kr som ingående och utgående saldo. Detta skiljer
+  periodens resultat från årets ackumulerade resultat.
+- Den lokala API/RLS-integrationssviten passerade i samma isolerade kopia;
+  den täcker två medlemsföretag, ett obehörigt tredje, obehöriga läsningar och
+  skrivningar, låst period samt parallell bokföring. Riktat presentationstest
+  och TypeScript-kontroll passerade efter UI-rättningen. Produktionsbygget
+  passerade också utanför sandlådan; den första sandlådekörningen blockerades
+  enbart när Turbopack försökte binda en lokal intern port.
+- Manuella utkast visas nu med etiketten “Manuell kontering” och sin sparade
+  beskrivning, även för redan skapade utkast. Ingen migration behövdes för
+  den rena presentationsrättningen.
+- Browser-fixturen kan nu skapa två medlemsföretag och ett obehörigt tredje
+  för samma syntetiska användare. En redan skapad fixture kan kompletteras
+  idempotent med det lokala fixture-verktyget. Verktygets städning
+  tar bort samtliga tre lokala testföretag.
+- Den återstående UI-kontrollen kördes i samma isolerade kopia med
+  `HUB_LOCAL_BUNDLER=webpack`. Användaren växlade från A till medlemsföretag B
+  och såg B:s tomma bokföring utan räkenskapsår; vid återgång till A visades
+  A:s räkenskapsår 2026 och dess enda bokförda verifikation igen. Det
+  obehöriga C fanns inte i växlaren.
+- Med B aktivt gav direktlänkar till A:s huvudbokskonto 3044 och verifikation
+  A1 båda 404 utan rapport- eller verifikationsdata. Detta kompletterar
+  integrationssvitens RLS-kontroll med autentiserad UI-kontroll.
+- Vid 390 px var både rapporter och direktkontering utan synlig horisontell
+  overflow. Tab nådde rapportfiltrets datumfält och manuell kontering i ordning
+  Konto → Debet → Kredit; Return på rapportfiltret behöll det förväntade
+  urvalet. Visningsporten återställdes efter kontrollen.
+- Efter fixture- och statusuppdateringen passerade `node --check` för
+  fixture-skriptet, `npm run typecheck` och `npm test` (140 tester).
+
+## Kvarvarande begränsningar
+
+- UI-verifieringen av företagsbyte, obehöriga direktlänkar, mobil layout och
+  grundläggande tangentbordsflöde är klar med Webpack. Turbopacks
+  CSS-importproblem och den tidigare minnesökningen är fortsatt ett separat,
+  odiagnostiserat utvecklingsmiljöproblem och var uttryckligen utanför denna
+  kontroll.
+
+## Momsunderlag och momsrapport (2026-11-27)
+
+- Migrationen `20261127165622_vat_reporting_foundation.sql` lägger till en
+  frivillig men explicit momsklassning per verifikationsrad och bevarar den
+  oföränderligt vid bokföring. Historiska rader ändras inte och räknas som
+  okända tills de har kontrollerats; kontonummer används aldrig för att gissa
+  moms.
+- Första versionen omfattar endast bokförda verifikationer, aktivt företag och
+  datumurval, med svensk inrikes 25-procentig försäljning och inköp. Underlaget
+  visar beskattningsunderlag, utgående moms, avdragsgill ingående moms samt
+  att betala/få tillbaka i exakta ören. Ofullständiga, blandade eller
+  icke-stödda verifikationer visas med länk men utesluts ur summeringen.
+- Preliminär Skatteverksmappning är dokumenterad och synlig i UI:t: ruta 05
+  (svensk momspliktig försäljning exklusive moms), 10 (utgående 25 %), 48
+  (avdragsgill ingående moms) och 49 (10 minus 48 inom den begränsade
+  omfattningen). Varje ruta beräknas i hela kronor med ören som faller bort.
+  Sidan är uttryckligen ett momsunderlag, aldrig deklarationsklar, och utför
+  ingen inlämning, ombokning eller periodlåsning.
+- Konfiguration av momsregistrering och redovisningsperiod i
+  företagsinställningarna ingick inte i denna etapp.
+- `npm run typecheck`, `npm test` (144 tester), syntaxkontroll av
+  integrationssviten och diffkontroll passerar. De nya testerna räknar
+  oberoende försäljning, inköp, rättelse, datumgränser, utkast, annat företag
+  och avrundning i hela kronor.
+- En ren lokal migration applicerades i den isolerade loopback-stacken och
+  `npm run db:test:integration:local` passerade, inklusive behörighets- och
+  företagsgränser. `db:test` har i den bevarade browser-fixturen en sedan
+  tidigare fristående pgTAP-avvikelse: testet förväntar två syntetiska
+  företag men fixture-stacken innehåller fyra. Inga testföretag eller data
+  raderades för att dölja den avvikelsen.
+- Momsvyn kontrollerades autentiserat med Webpack (`HUB_LOCAL_BUNDLER=webpack`):
+  den visar aktivt företag och räkenskapsår, saknad inställningsbekräftelse,
+  nollvärden samt den historiska omärkta verifikationen som utesluten och
+  länkad. Positivt UI-fall med klassade momsbelopp täcks av integrationstest
+  och domäntest men har ännu inte verifierats visuellt. Turbopack startades
+  inte och dess kända CSS-/minnesbegränsning kvarstår separat.
+- `supabase db advisors --local` gav befintliga prestandavarningar om
+  permissiva/upprepade RLS-policyer samt en befintlig `posts`-varning. Den nya
+  migrationen lägger inte till någon publik tabell eller Data-API-grant och
+  dessa orelaterade policyer ändrades inte i momsetappen.
+
+## Produktrevision och målarkitektur (2026-11-27)
+
+- Ny funktionsutveckling är pausad tills målarkitekturen har granskats. Den
+  fullständiga revisionen togs fram den 27 november.
+- Revisionen omfattar skyddade Hub-routes, företagsväxling, navigation,
+  komponentmönster, dokument- och bokföringsflöden, rapporter,
+  åtkomstkedjan samt befintliga tillval. Den skiljer uttryckligen mellan
+  verifierad bokförings-/behörighetsgrund och oimplementerade professionella
+  arbetsytor.
+- Huvudfynd: direkt kontering saknar ännu serieval, radtext, underlagskoppling,
+  sökbar professionell kontoväljare, realtidssummering, balanseringsåtgärd,
+  specificerat tangentbordsflöde och förberedda dimensioner. Det saknas även
+  ett verifikationsregister; nuvarande kort-/förhandslayout är för gles för
+  det dagliga ekonomiarbetet.
+- Målarkitekturen behåller befintlig server-/RLS-/period-/idempotens- och
+  revisionskedja. Den föreslår ett tabellorienterat konteringsbord och en
+  tydligare struktur för Bokföring, Underlag, Rapporter, Företag och
+  sekundära tillval, utan att flytta eller ta bort routes i denna etapp.
+- Fortnox- och Spiris-dokumentation har använts som referens för
+  verifikationsregister, serier, professionell kontering, dimensioner,
+  rapporturval och preliminärmarkering. Ingen visuell identitet eller kod har
+  kopierats.
+- Följande beslut krävs före implementation: granskningskrav per roll,
+  verifikationsserier/rättelser, dimensionernas nivå och datamodell,
+  underlagsrelationer, behörighetsmatris och första produktionsomfattning
+  för bolagsform/redovisningsmetod.
+
+## Nästa konkreta steg
+
+1. Ta ställning till beslutsförslaget för första bokföringspiloten i
+   [`pilotbeslut-2026-11-28.md`](pilotbeslut-2026-11-28.md). Verklig
+   bokföring aktiveras först efter grindkontrollerna och dokumenterade
+   verksamhetsbeslut.
+2. Granska kvarstående arkitekturbeslut före en bredare omstrukturering.
+3. Håll momsutvidgning och Turbopack-felsökning som separata, avgränsade
+   etapper så att de inte blandas med arkitekturarbetet.
+
+## Bekräftade uppgifter för Altura Nova
+
+- Altura Nova använder bokslutsmetoden (kontantmetoden).
+- Företaget är momsregistrerat och redovisar moms årsvis.
+- Bekräftad momsstart är 6 april 2026. Skatteverket angav MacBookens
+  inköpsdatum som första momsdag.
+
+## Lokal syntetisk testperiod för Altura Nova-piloten
+
+- Testföretaget **Altura Nova-pilot (lokal syntetisk)** använder preliminär
+  start 6 april 2026 och slut 31 december 2026. Det lades till för den
+  befintliga lokala fixture-användaren som ett separat företag för att
+  bevara äldre syntetiska verifikationer i rapportfixturen.
+- En kontrollfråga mot den isolerade lokala databasen bekräftade
+  räkenskapsårets gränser och nio bokföringsperioder, med 6 april som
+  första periodens start och 31 december som sista periodens slut.
+- Via Hubben bokfördes ett syntetiskt betalt svenskt inköp den 28 november
+  2026, 125 kr inklusive 25 kr moms, som verifikation A1 efter separat
+  godkännande. A1 gick att öppna via huvudbokens konto 5460. Resultatrapporten
+  visade 100 kr i kostnad och momsunderlaget visade 25 kr ingående moms för
+  A1 i ruta 48.
+- Rapporternas datumförval hämtas nu från det aktiva företagets räkenskapsår.
+  Piloten öppnade utan datumparametrar med 6 april–31 december 2026 och A1
+  fanns kvar i momsunderlaget. Ett eget urval 1–27 november behölls och
+  uteslöt A1. Riktade rapport-, moms- och datumkontroller passerade.
+- Direktbokföring verifierades via Hubben i samma syntetiska pilot.
+  Testägaren tilldelades rätt och bokförde ett balanserat manuellt utkast i
+  serie A. Exakt en låst verifikation, A2, skapades. En skrivskyddad
+  databaskontroll visade testägaren som bokförande användare i revisionsspåret
+  och tomt godkännarfält. Rätten återkallades i Hubben. Det nya kontrollutkastet
+  ligger obokfört i granskningskön, där direktvalet försvann.
+- Hela återföringar av manuella verifikationer utan moms kan nu skapas från
+  verifikationsvyn med obligatorisk orsak. De sparas som separata utkast och
+  går genom befintligt godkännande och bokföring. Båda verifikationerna visar
+  länken och orsaken efter bokföring.
+- I den lokala syntetiska piloten bokfördes A2:s återföring som A3. A2
+  förblev låst. Huvudbokens kontotransaktioner visar motsatta poster, och
+  balansrapporten visar ingen kvarvarande effekt från A2. En lokal
+  databaskontroll bekräftade noll netto på 1930 och 2018 och att omförsök
+  återanvänder utkastet och A3 med en enda rättelselänk.
+- Underlagsflödet verifierades lokalt med dokumentgranskning aktiverad.
+  A1 saknar underlagsval. Ett nytt syntetiskt kvitto öppnades i PDF-visaren,
+  granskades och skapade utkastet som blev A4 (62,50 kr inklusive 12,50 kr
+  moms). A4 visar nu Öppna underlag och kvittot visar Bokförd samt Öppna
+  verifikation A4. Båda länkarna verifierades i Hubben. A1 saknar
+  underlagslänk och båda direktlänkarna gav 404 med ett annat aktivt företag.
+  Obokförda underlagsutkast behåller länken till bokföringskön.
+- **Manuell bankavstämning för 1930.** Ingången finns vid kontot i den lokala
+  huvudboken. Kontoutdragsperiod, bankens saldon, inmatade bankrader,
+  en-till-en-matchningar och differenskommentar sparas separat från
+  bokföringen. Servern kräver samma företag, konto, period, belopp och
+  riktning för matchningen och spärrar dubbelmatchning.
+- **Kontroller.** Ett syntetiskt kontoutdrag för 6 april–31 december 2026
+  med utgående saldo −187,50 kr visade −62,50 kr oförklarad bankrörelse
+  innan den andra bankraden lades in. Därefter var saldodifferensen noll
+  och omatchade rader syntes på båda sidor. A1 matchades och matchningen
+  ångrades i Hubben. Kommentaren fanns kvar efter omladdning. Direktlänk
+  från annat aktivt företag gav 404. Riktad databaskontroll med återställning
+  verifierade idempotens, dubbelmatchningsspärr, beloppskontroll och
+  företagsgräns. Typkontroll och riktad lint passerade.
+- **Återföringspar på 1930.** En befintlig rättelselänk, samma företag,
+  konto och avstämningsperiod, spegelvända belopp och omatchade rader
+  krävs. Bekräftelse och ångring sparar användare och tid i avstämningen.
+  A1 och A4 bankmatchades i Hubben och matchningarna ligger kvar. A2
+  och A3 markerades tillsammans och återgick till omatchade vid ångring.
+  En lokal transaktion med återställning visade att servern avvisar
+  olänkade motposter och spärrar kombinationen av bankmatchning och aktiv
+  parmarkering. Typkontroll och riktad lint passerade.
+
+### Syntetisk kontroll inför omföring av årets resultat
+
+- För 6 april–31 december 2026 kördes befintlig rapportberäkning mot en
+  skrivskyddad läsning av pilotens bokförda verifikationer A1–A4.
+  Resultatrapporten gav 0,00 kr i intäkter, 150,00 kr i kostnader på 5460 och
+  −150,00 kr i resultat. Balansrapporten visade 1930 på −187,50 kr, 2641 på
+  37,50 kr och ej omfört resultat på −150,00 kr. Bokfört eget kapital och
+  skulder var 0,00 kr.
+- Provverifikationen per 31 december stoppades vid kontovalet. Pilotens
+  kontoplan saknar 2019 (Årets resultat) och 8999 (Årets resultat). 2013 och
+  2018 gäller egna uttag respektive egna insättningar. Inget utkast eller
+  verifikationsnummer skapades. Rapportvärdena för samma bokförda poster
+  är oförändrade och rapporteffekten av en omföring är oprövad.
+- Provet fortsatte efter kontroll att ingen omföring redan fanns för året.
+  I den lokala syntetiska kontoplanen lades 2019 (eget kapital) och 8999
+  (kostnad i rapportmappningen) till och verifierades aktiva. Pilotägaren
+  sparade, godkände och bokförde via befintliga granskningsfunktioner.
+  **A5**, daterad 31 december 2026, bokförde 150,00 kr i debet på 2019
+  och 150,00 kr i kredit på 8999.
+- Resultatrapporten visar nu 8999 separat som Omföring av årets resultat,
+  med länk till kontotransaktionerna och därifrån till verifikationen.
+  En skrivskyddad körning mot den lokala piloten gav 0,00 kr i intäkter,
+  150,00 kr i kostnader och −150,00 kr i resultat före omföring både
+  före och efter A5. Omföringsraden saknas före A5 och visar +150,00 kr
+  efter A5. Balansrapporten visar då −150,00 kr på 2019, 0,00 kr i ej
+  omfört resultat och 0,00 kr i balansdifferens. Riktade rapporttester
+  täcker även vinst med omföring −150,00 kr. A5 och övriga verifikationer
+  lämnades orörda. Nästa bokslutsmoment i färdplanen är årslåsning och
+  ingående balanser.
+
+### Lokalt periodlås i bokföringsöversikten
+
+- Översikten listar det aktiva företagets perioder med datum och status.
+  Ägaren kan välja en öppen period och bekräfta ett enskilt lås i den
+  lokala piloten. Databasen kontrollerar ägarskap, företag och öppen
+  period, samt sparar låsande användare och tid på periodraden.
+  Uppdateringen använder samma radlås som bokföringen kontrollerar.
+- I den syntetiska Altura Nova-piloten godkändes ett utkast daterat
+  31 december 2026 före låsning. December låstes via Hubben den 28 november
+  kl. 16.31 svensk tid. Servern avvisade efterföljande bokföring med
+  periodspärren. Utkastet är kvar som godkänt och A1–A5 är de enda
+  verifikationerna. Databasen avvisade även en medlem och ett upprepat lås.
+- A5 och rapporterna öppnades i Hubben före och efter försöket med
+  samma belopp. Kostnaderna var 150,00 kr, resultatet före omföring
+  −150,00 kr och omföringen +150,00 kr. Eget kapital var −150,00 kr
+  och ej omfört resultat 0,00 kr. Decemberperioden lämnades låst.
+
+### Rapportberäkning för EU-tjänsteinköp
+
+- Momsberäkningen stöder uttryckligt klassade rader för EU-underlag,
+  utgående moms 25 % och avdragsgill ingående moms. Det syntetiska
+  Workspace-köpet gav 153,00 kr i ruta 21, 38,25 kr vardera i ruta 30
+  och 48 före deklarationsavrundning samt 0,00 kr i ruta 49.
+- Den lokala manuella konteringen erbjuder de tre EU-klassningarna.
+  Vid bokföring krävs en underlagsrad i debet, utgående moms i kredit,
+  avdragsgill ingående moms i debet och full betalning från 1930 eller
+  1940. Båda momsbeloppen ska motsvara 25 % av underlaget avrundat till
+  närmaste öre. Momsunderlaget visar ruta 21 och 30 med belopp före
+  avrundning och i hela kronor.
+- Workspace-provet bokfördes via granskning som **A6 den 2 november 2026**.
+  A6 behöll de tre EU-klassningarna. I Hubben visade dagsurvalet 153,00 kr
+  i ruta 21, 38,25 kr i ruta 30 och 48 samt 0,00 kr i ruta 49 före
+  avrundning. Det svenska urvalet för 28 november visade fortsatt
+  37,50 kr i ruta 48.
+- Bokföringens RPC avvisade två balanserade, godkända provutkast med
+  saknad ingående EU-klassning respektive fel öresavrundning. Utkasten
+  återställdes och endast A6 bokfördes. Samtliga 18 riktade tester,
+  typkontroll och riktad lint passerade. Extern redovisningsgranskning
+  återstår inför skarp användning.
+
+## Öppna verksamhetsfrågor
+
+- Både start- och slutdatum för det första skarpa räkenskapsåret behöver
+  fortfarande bekräftas.
+- Eventuella utlandsinköp.
+
+Dessa uppgifter får inte antas inför verklig bokföring. De blockerar inte den
+genomförda navigations- och dokumentationsstädningen.
