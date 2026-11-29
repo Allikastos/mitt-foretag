@@ -2,6 +2,28 @@
 
 Senast uppdaterad 2026-11-29
 
+## Migrationskompatibilitet med Supabase-staging
+
+Den skrivskyddade kontrollen av `jtposcdefsmromnouald` visade 13 versioner. Fyra återfördes oförändrade från Git-historiken: `20260825111757`, `20260825143000`, `20260827090000` och `20260827133000`. Den första filens SHA-256 matchade stagings sparade SQL. Övriga tre historikrader hade `statements = NULL`. Period- och specialutkastfunktionerna, tabellen `business_goals` och återkallad direkt exekveringsrätt till rättelsetriggern bekräftades i staging.
+
+Periodlås ersätter augustifunktionen med `CREATE OR REPLACE`. Det nuvarande flödet kräver ägarroll, aktiv bokföring, separat plattformsgodkännande och en öppen period i samma företag. Periodraden sparar användare och tid och en revisionshändelse sparar periodens datum. Som i PR #2 kan ägaren låsa trots oavslutade utkast. Fortsatt godkännande och bokföring i den låsta perioden spärras.
+
+Constrainten tillåter fortsatt historiska `opening_balance` och `correction_entry`. Befintliga bokförda rader och rättelselänkar bevaras. Befintliga utkast kan granskas och bokföras i öppen period. Företagsanvändare kan därefter skapa utkast via aktuella RPC:er. Exekveringsrätten för de äldre specialutkasten, manuella överlagringen och kontoaktiveringen återkallas så att de äldre funktionerna inte blir alternativa skrivvägar.
+
+Den isolerade historikkopian installerade 13 migrationer, bokförde en syntetisk öppningsbalans som A1 och sparade ett äldre rättelseutkast före uppgraderingen. `db push --local --skip-vault --dry-run` listade 17 väntande migrationer. Den lokala uppgraderingen nådde 30 registrerade versioner. Det äldre rättelseutkastet kunde därefter godkännas och bokföras som A2 med rättelselänk till A1. En separat ren installation nådde också 30 versioner. Databas- och databaskontraktstesterna passerade på den rena installationen.
+
+### CLI för en separat godkänd staginguppgradering
+
+Kör från en ren checkout av granskad commit och bekräfta i Supabase Dashboard att projektet är `altura-nova-hub-staging` med ref `jtposcdefsmromnouald`. De två första kommandona är skrivskyddade. Jämför versionslistan mot den verifierade baslinjen och kontrollera att dry-run listar exakt 17 väntande filer i migrationsordning, från `20260922133620` till `20261129134813`. Båda marknadsmigrationerna ligger efter stagings senaste version `20260827133000`. Ordinarie uppgradering räcker.
+
+```sh
+supabase migration list --project-ref jtposcdefsmromnouald
+supabase db push --project-ref jtposcdefsmromnouald --skip-vault --dry-run
+supabase db push --project-ref jtposcdefsmromnouald --skip-vault
+```
+
+Det tredje kommandot kräver separat godkännande och en verifierad återställningspunkt för Postgres inklusive Auth och migrationshistorik samt privata Storage-filer. Vid avvikande mål eller migrationslista ska skrivningen vänta. [Återställningsrutinen](backup-and-restore.md)
+
 ## Uppgradering av fylld databas från `d158f51` till `4f7ed75`
 
 **Migrationskedjan är redo för en draft-PR.** Provet kördes med Supabase CLI 2.114.0 i den separata lokala stacken `altura_upgrade_loztin_local` (databasport 60422). Alla data var syntetiska.

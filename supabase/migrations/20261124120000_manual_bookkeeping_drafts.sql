@@ -1,3 +1,4 @@
+-- Preserve historical special events and their reviewed posting path.
 alter table public.business_events
   drop constraint if exists business_events_event_type_check;
 
@@ -11,7 +12,9 @@ alter table public.business_events
     'owner_deposit',
     'owner_withdrawal',
     'transfer_between_own_accounts',
-    'manual_journal_entry'
+    'manual_journal_entry',
+    'opening_balance',
+    'correction_entry'
   ));
 
 create or replace function public.save_manual_bookkeeping_draft(
@@ -139,3 +142,11 @@ $$;
 
 revoke all on function public.save_manual_bookkeeping_draft(uuid, text, date, text, jsonb) from public;
 grant execute on function public.save_manual_bookkeeping_draft(uuid, text, date, text, jsonb) to authenticated;
+
+-- Special entries already saved remain reviewable. New entries use the current pilot workflows.
+revoke execute on function public.save_special_bookkeeping_draft(uuid, text, date, bigint, text, jsonb, text, text, uuid, text)
+  from public, anon, authenticated;
+revoke execute on function public.save_manual_bookkeeping_draft(uuid, text, date, bigint, text, jsonb, text)
+  from public, anon, authenticated;
+revoke execute on function public.activate_accounting_account(uuid, text, text, text)
+  from public, anon, authenticated;

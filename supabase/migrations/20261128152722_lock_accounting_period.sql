@@ -2,7 +2,7 @@ alter table public.accounting_periods
   add column locked_by uuid references auth.users (id) on delete set null,
   add column locked_at timestamptz;
 
-create function public.lock_accounting_period(
+create or replace function public.lock_accounting_period(
   target_organization_id uuid,
   target_period_id uuid
 )
@@ -35,6 +35,12 @@ begin
   if not found then
     raise exception 'Accounting period is not open or does not belong to the company';
   end if;
+
+  insert into public.audit_events (organization_id, user_id, entity_type, entity_id, action, metadata)
+  select organization_id, actor_id, 'accounting_period', id, 'accounting_period_locked',
+    jsonb_build_object('startsOn', starts_on, 'endsOn', ends_on)
+  from public.accounting_periods
+  where organization_id = target_organization_id and id = target_period_id;
 end;
 $$;
 
