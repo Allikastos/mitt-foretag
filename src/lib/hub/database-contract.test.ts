@@ -305,7 +305,7 @@ test("marketing posts dependency precedes its scope migration without changing e
 
   assert.match(basePosts, /create table if not exists public\.posts/);
   assert.match(basePosts, /alter table public\.posts enable row level security/);
-  assert.match(basePosts, /Authenticated users can manage posts/);
+  assert.doesNotMatch(basePosts, /(?:create|drop|alter) policy/i);
   assert.match(basePosts, /revoke truncate, references, trigger on table public\.posts/);
   assert.match(scopedPosts, /set site_scope = 'legacy'/);
   assert.match(scopedPosts, /Public can read Altura Nova posts/);

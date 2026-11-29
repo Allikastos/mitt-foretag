@@ -11,7 +11,7 @@ export default async function NewJournalPage() {
   const overview = await getAccountingOverview();
   const enabled = overview.runtimeEnabled && overview.databaseReady && overview.settings?.accounting_enabled;
   const canCreate = enabled && overview.permissions.canCreateDraft;
-  const allowEuServiceVat = process.env.NEXT_PUBLIC_HUB_DATA_ENVIRONMENT === "local";
+  const allowEuServiceVat = overview.settings?.eu_service_vat_approved === true && process.env.NEXT_PUBLIC_HUB_DATA_ENVIRONMENT === "local";
   const allowDocumentSelection = allowEuServiceVat && hubFeatureFlags.documentProcessing;
   const [accounts, documents, linkedSources] = await Promise.all([
     canCreate ? readActiveAccounts(supabase, organization.id) : [],

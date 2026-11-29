@@ -42,13 +42,7 @@ execute function public.set_posts_updated_at();
 
 alter table public.posts enable row level security;
 
-drop policy if exists "Authenticated users can manage posts" on public.posts;
-create policy "Authenticated users can manage posts"
-on public.posts
-for all
-to authenticated
-using (true)
-with check (true);
+-- Editor policies are installed after site_scope exists. Preserve existing policies here.
 
 grant usage on schema public to anon, authenticated;
 grant select on table public.posts to anon;

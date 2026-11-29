@@ -84,7 +84,7 @@ export async function getAccountingOverview() {
     supabase
       .from("company_accounting_settings")
       .select(
-        "organization_id, company_form, accounting_method, reporting_currency, vat_registered, vat_period, fiscal_year_start_month, accounting_enabled, created_at, updated_at",
+        "organization_id, company_form, accounting_method, reporting_currency, vat_registered, vat_period, fiscal_year_start_month, accounting_enabled, period_lock_approved, eu_service_vat_approved, created_at, updated_at",
       )
       .eq("organization_id", organization.id)
       .maybeSingle(),

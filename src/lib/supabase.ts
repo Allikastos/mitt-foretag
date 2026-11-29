@@ -450,6 +450,8 @@ export type CompanyAccountingSettingsRow = {
   vat_reporting_configured_at: string | null;
   fiscal_year_start_month: number;
   accounting_enabled: boolean;
+  period_lock_approved: boolean;
+  eu_service_vat_approved: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -982,6 +984,8 @@ export type Database = {
           vat_reporting_configured_at?: string | null;
           fiscal_year_start_month?: number;
           accounting_enabled?: boolean;
+          period_lock_approved?: boolean;
+          eu_service_vat_approved?: boolean;
           created_at?: string;
           updated_at?: string;
         };

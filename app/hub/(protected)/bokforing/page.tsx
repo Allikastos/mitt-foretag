@@ -59,7 +59,11 @@ export default async function HubAccountingPage() {
   const overview = await getAccountingOverview();
   const isConfigured = Boolean(overview.settings?.accounting_enabled);
   const openPeriods = overview.periods.filter((period) => period.status === "open");
-  const canLockPeriod = isConfigured && process.env.NEXT_PUBLIC_HUB_DATA_ENVIRONMENT === "local" && overview.role === "owner";
+  const canLockPeriod =
+    isConfigured &&
+    overview.settings?.period_lock_approved &&
+    process.env.NEXT_PUBLIC_HUB_DATA_ENVIRONMENT === "local" &&
+    overview.role === "owner";
   const canPersist =
     overview.runtimeEnabled &&
     overview.databaseReady &&
