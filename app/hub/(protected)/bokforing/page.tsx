@@ -1,12 +1,17 @@
-import { AccountingSetupForm, DraftWorkflowActions } from "@/components/hub/accounting-forms";
+import { AccountingSetupForm, DirectBookkeepingGrantForms, DraftWorkflowActions } from "@/components/hub/accounting-forms";
 import { AccountingPreview } from "@/components/hub/accounting-preview";
+import { SubmitButton } from "@/components/hub/submit-button";
 import { EmptyState, HubCard, HubShell, StatCard, StatusBadge } from "@/components/hub/ui";
+import { lockAccountingPeriodAction } from "@/app/hub/accounting-actions";
+import Link from "next/link";
 import {
   accountingEventLabel,
   accountingStatusLabel,
   accountingStatusTone,
 } from "@/src/lib/hub/accounting";
 import { getAccountingOverview } from "@/src/lib/hub-accounting-server";
+
+const periodStatusLabels = { open: "Öppen", review: "Under granskning", locked: "Låst" };
 
 function formatMinor(amountMinor: number | null) {
   return new Intl.NumberFormat("sv-SE", {
@@ -15,7 +20,7 @@ function formatMinor(amountMinor: number | null) {
   }).format((amountMinor ?? 0) / 100);
 }
 
-function descriptionFromFacts(facts: unknown) {
+function descriptionFromFacts(facts: unknown, fallback = "Ingen beskrivning") {
   if (
     facts &&
     typeof facts === "object" &&
@@ -25,21 +30,49 @@ function descriptionFromFacts(facts: unknown) {
     return facts.description;
   }
 
-  return "Ingen beskrivning";
+  return fallback;
+}
+
+function draftLines(value: unknown) {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((line) => {
+    if (!line || typeof line !== "object") return [];
+    const candidate = line as Record<string, unknown>;
+    if (
+      typeof candidate.accountNumber !== "string" ||
+      (candidate.side !== "debit" && candidate.side !== "credit") ||
+      typeof candidate.amountMinor !== "number"
+    ) {
+      return [];
+    }
+
+    return [{
+      accountNumber: candidate.accountNumber,
+      side: candidate.side,
+      amountMinor: candidate.amountMinor,
+    }];
+  });
 }
 
 export default async function HubAccountingPage() {
   const overview = await getAccountingOverview();
   const isConfigured = Boolean(overview.settings?.accounting_enabled);
+  const openPeriods = overview.periods.filter((period) => period.status === "open");
+  const canLockPeriod = isConfigured && process.env.NEXT_PUBLIC_HUB_DATA_ENVIRONMENT === "local" && overview.role === "owner";
   const canPersist =
     overview.runtimeEnabled &&
     overview.databaseReady &&
     isConfigured &&
     overview.permissions.canCreateDraft;
   const eventsById = new Map(overview.events.map((event) => [event.id, event]));
+  const directPostingUserId = overview.directBookkeepingOwners.find(
+    (owner) => owner.is_current_user && owner.enabled,
+  )?.user_id;
 
   return (
     <HubShell
+      actions={<div className="flex gap-4"><Link href="/hub/bokforing/verifikationer">Verifikationsregister</Link><Link className="font-semibold underline" href="/hub/bokforing/ny">Ny verifikation</Link></div>}
       title="Bokföring – förhandsversion"
       description="Förhandsgranska enkla svenska affärshändelser. Funktionen är inte redo för faktisk bokföring."
     >
@@ -94,7 +127,44 @@ export default async function HubAccountingPage() {
         <StatCard label="Öppna" value={overview.stats.openPeriods} hint="perioder" />
       </div>
 
-      {overview.runtimeEnabled && overview.databaseReady && !isConfigured ? (
+      {overview.periods.length > 0 ? (
+        <HubCard>
+          <h2 className="text-lg font-semibold">Bokföringsperioder</h2>
+          <table className="mt-3 w-full text-left text-sm">
+            <thead><tr><th scope="col">Från</th><th scope="col">Till</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              {overview.periods.map((period) => (
+                <tr key={period.id} className="border-t">
+                  <td className="py-2"><time dateTime={period.starts_on}>{period.starts_on}</time></td>
+                  <td className="py-2"><time dateTime={period.ends_on}>{period.ends_on}</time></td>
+                  <td className="py-2">{periodStatusLabels[period.status]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {canLockPeriod && openPeriods.length > 0 ? (
+            <form action={lockAccountingPeriodAction} className="mt-4 flex flex-wrap items-center gap-4">
+              <input type="hidden" name="organization_id" value={overview.organization.id} />
+              <label className="flex flex-wrap items-center gap-2 text-sm">
+                Öppen period
+                <select name="period_id" defaultValue="" required className="rounded border p-2">
+                  <option value="" disabled>Välj period</option>
+                  {openPeriods.map((period) => (
+                    <option key={period.id} value={period.id}>{period.starts_on}–{period.ends_on}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="confirm_lock" value="yes" required />
+                Jag bekräftar att perioden spärras för bokföring.
+              </label>
+              <SubmitButton pendingLabel="Låser perioden…">Lås period</SubmitButton>
+            </form>
+          ) : null}
+        </HubCard>
+      ) : null}
+
+      {overview.runtimeEnabled && overview.databaseReady && !overview.settings && overview.pilotApproved ? (
         <HubCard className="grid gap-6 xl:grid-cols-[1fr_0.8fr]">
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--hub-accent-strong)]">Grundinställning</p>
@@ -102,12 +172,29 @@ export default async function HubAccountingPage() {
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--hub-muted)]">Den här versionen accepterar bara kalenderår för enskild firma, kontantmetoden och SEK.</p>
           </div>
           {overview.permissions.canConfigure ? (
-            <AccountingSetupForm fiscalYear={new Date().getFullYear()} />
+            <AccountingSetupForm
+              fiscalYear={new Date().getFullYear()}
+              organizationId={overview.organization.id}
+            />
           ) : (
             <p className="rounded-2xl bg-[var(--hub-card-soft)] p-4 text-sm leading-6 text-[var(--hub-muted)]">En ägare eller administratör behöver skapa bokföringsgrunden.</p>
           )}
         </HubCard>
       ) : null}
+
+      {overview.runtimeEnabled && overview.databaseReady && !overview.settings && !overview.pilotApproved && (
+        <HubCard>
+          <h2 className="font-semibold">Företaget väntar på pilotgodkännande</h2>
+          <p>Altura Nova behöver godkänna företaget innan en ägare eller administratör kan aktivera bokföringen.</p>
+        </HubCard>
+      )}
+
+      {overview.settings && !isConfigured && (
+        <HubCard>
+          <h2 className="font-semibold">Bokföringen är avstängd för företaget</h2>
+          <p>Du kan läsa tidigare utkast, verifikationer, underlag och rapporter.</p>
+        </HubCard>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
         <AccountingPreview
@@ -120,16 +207,22 @@ export default async function HubAccountingPage() {
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--hub-accent-strong)]">Din åtkomst</p>
             <h2 className="mt-2 text-lg font-semibold text-[var(--hub-text)]">{overview.role === "owner" ? "Ägare" : overview.role === "admin" ? "Administratör" : overview.role === "member" ? "Medarbetare" : "Läsbehörighet"}</h2>
             <div className="mt-4 space-y-2 text-sm text-[var(--hub-muted)]">
-              <p>{overview.permissions.canCreateDraft ? "Du kan skapa konteringsutkast." : "Du kan inte skapa konteringsutkast."}</p>
-              <p>{overview.permissions.canApproveDraft ? "Du kan godkänna och bokföra efter granskning." : "Godkännande kräver ägare eller admin."}</p>
+              <p>{canPersist ? "Du kan skapa konteringsutkast." : "Du kan inte skapa konteringsutkast."}</p>
+              <p>{isConfigured && (overview.permissions.canApproveDraft ? "Du kan godkänna och bokföra efter granskning." : "Godkännande kräver ägare eller admin.")}</p>
+              {directPostingUserId ? <p>Du kan direktbokföra egna manuella utkast.</p> : null}
             </div>
+            {overview.directBookkeepingOwners.length > 0 ? (
+              <DirectBookkeepingGrantForms organizationId={overview.organization.id} owners={overview.directBookkeepingOwners} />
+            ) : null}
           </HubCard>
           <HubCard>
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--hub-accent-strong)]">Säkerhetsprincip</p>
-            <p className="mt-3 text-sm leading-6 text-[var(--hub-muted)]">Förhandsvisning skapar aldrig en verifikation. Ett sparat förslag måste först godkännas, och bokförda rader kan inte ändras i efterhand.</p>
+            <p className="mt-3 text-sm leading-6 text-[var(--hub-muted)]">Sparade förslag kräver godkännande. Ägare med direktbokföringsrätt kan även bokföra egna manuella utkast direkt. Bokförda rader är låsta.</p>
           </HubCard>
         </div>
       </div>
+
+
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <HubCard>
@@ -143,17 +236,37 @@ export default async function HubAccountingPage() {
           <div className="mt-5 space-y-3">
             {overview.drafts.length ? overview.drafts.map((draft) => {
               const event = eventsById.get(draft.business_event_id);
+              const lines = draftLines(draft.lines_json);
               return (
-                <article key={draft.id} className="rounded-[1.3rem] border border-black/8 bg-[var(--hub-card-soft)] p-4">
+                <article id={draft.id} key={draft.id} className="rounded-[1.3rem] border border-black/8 bg-[var(--hub-card-soft)] p-4">
                   <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium text-[var(--hub-text)]">{event ? accountingEventLabel(event.event_type) : "Konteringsutkast"}</p>
                         <StatusBadge tone={accountingStatusTone(draft.status)}>{accountingStatusLabel(draft.status)}</StatusBadge>
                       </div>
-                      <p className="mt-2 text-sm text-[var(--hub-muted)]">{event ? `${descriptionFromFacts(event.facts)} · ${formatMinor(event.amount_minor)}` : draft.explanation ?? "Underlag saknas"}</p>
+                      <p className="mt-2 text-sm text-[var(--hub-muted)]">{event ? `${descriptionFromFacts(event.facts, event.event_type === "manual_journal_entry" ? draft.explanation ?? "Manuell kontering" : undefined)} · ${formatMinor(event.amount_minor)}` : draft.explanation ?? "Underlag saknas"}</p>
+                      {lines.length ? (
+                        <details className="mt-3 text-sm text-[var(--hub-muted)]">
+                          <summary className="cursor-pointer font-medium text-[var(--hub-text)]">Visa konteringsrader ({lines.length})</summary>
+                          <div className="mt-2 grid gap-1 rounded-xl bg-white/60 p-3 font-mono text-xs">
+                            {lines.map((line, index) => (
+                              <p key={`${line.accountNumber}-${line.side}-${index}`}>
+                                {line.accountNumber} · {line.side === "debit" ? "Debet" : "Kredit"} {formatMinor(line.amountMinor)}
+                              </p>
+                            ))}
+                          </div>
+                        </details>
+                      ) : null}
                     </div>
-                    <DraftWorkflowActions draftId={draft.id} status={draft.status} canApprove={overview.permissions.canApproveDraft} canPost={overview.permissions.canPostJournal} />
+                    <DraftWorkflowActions
+                      draftId={draft.id}
+                      organizationId={overview.organization.id}
+                      status={draft.status}
+                      canApprove={isConfigured && overview.permissions.canApproveDraft}
+                      canPost={isConfigured && overview.permissions.canPostJournal}
+                      canPostDirectly={event?.event_type === "manual_journal_entry" && !(event.facts && typeof event.facts === "object" && "reversesJournalEntryId" in event.facts) && draft.created_by === directPostingUserId}
+                    />
                   </div>
                 </article>
               );
@@ -168,14 +281,14 @@ export default async function HubAccountingPage() {
           <h2 className="mt-2 text-xl font-semibold text-[var(--hub-text)]">Senast bokfört</h2>
           <div className="mt-5 space-y-3">
             {overview.journalEntries.length ? overview.journalEntries.map((entry) => (
-              <div key={entry.id} className="rounded-[1.2rem] border border-black/8 bg-[var(--hub-card-soft)] p-4">
+              <Link href={`/hub/bokforing/verifikation/${entry.id}`} key={entry.id} className="block rounded-[1.2rem] border border-black/8 bg-[var(--hub-card-soft)] p-4 transition hover:border-[var(--hub-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--hub-accent)]">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-mono text-sm font-semibold text-[var(--hub-accent-strong)]">{entry.journal_series}{entry.journal_number}</p>
                   <StatusBadge tone="success">Bokförd</StatusBadge>
                 </div>
                 <p className="mt-2 text-sm font-medium text-[var(--hub-text)]">{entry.description}</p>
-                <p className="mt-1 text-xs text-[var(--hub-muted)]">{entry.posted_on}</p>
-              </div>
+                <p className="mt-1 text-xs text-[var(--hub-muted)]">{entry.posted_on} · Öppna rader</p>
+              </Link>
             )) : (
               <p className="rounded-[1.2rem] bg-[var(--hub-card-soft)] p-4 text-sm leading-6 text-[var(--hub-muted)]">Inga verifikationer har bokförts. Förhandsläget påverkar inte denna lista.</p>
             )}

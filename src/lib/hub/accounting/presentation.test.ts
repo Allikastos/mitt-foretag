@@ -2,12 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   accountingEventTypes,
+  accountingEventLabel,
   buildAccountingEventInput,
   parseSekToMinor,
 } from "./presentation.ts";
 
 test("all seven MVP event types are exposed in the accounting studio", () => {
   assert.equal(accountingEventTypes.length, 7);
+});
+
+test("manual journal entries have a clear workflow label", () => {
+  assert.equal(accountingEventLabel("manual_journal_entry"), "Manuell kontering");
 });
 
 test("Swedish SEK input is converted exactly to integer minor units", () => {

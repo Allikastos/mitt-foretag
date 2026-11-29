@@ -70,11 +70,17 @@ if (!port) {
 }
 
 const localDistDir = process.env.NEXT_LOCAL_DIST_DIR ?? ".next-local";
+const localBundler = process.env.HUB_LOCAL_BUNDLER ?? "turbopack";
+if (localBundler !== "turbopack" && localBundler !== "webpack") {
+  stop("HUB_LOCAL_BUNDLER måste vara turbopack eller webpack.");
+}
+
+const bundlerFlag = localBundler === "webpack" ? "--webpack" : "--turbopack";
 console.log(`Den lokala hubben startar på http://127.0.0.1:${port}`);
 
 const dev = spawn(
   "next",
-  ["dev", "--hostname", "127.0.0.1", "--port", String(port)],
+  ["dev", bundlerFlag, "--hostname", "127.0.0.1", "--port", String(port)],
   {
     cwd: root,
     stdio: "inherit",

@@ -1,0 +1,135 @@
+"use client";
+
+import Link from "next/link";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { saveManualJournalDraftAction } from "@/app/hub/accounting-actions";
+import { parseManualJournalLines, summarizeManualAmounts, type ManualJournalInputLine } from "@/src/lib/hub/accounting/manual";
+
+type Account = { account_number: string; name: string };
+const blank = (id: number) => ({ id, accountNumber: "", description: "", debitSek: "", creditSek: "", vatClassification: "" });
+const money = (minor: number) => (minor / 100).toLocaleString("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const field = "min-w-0 w-full rounded border border-stone-300 bg-white px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-blue-700";
+
+export function ManualJournalForm({ organizationId, accounts, requestKey, allowEuServiceVat, documents }: {
+  organizationId: string; accounts: Account[]; requestKey: string; allowEuServiceVat: boolean;
+  documents?: { id: string; file_name: string; created_at: string }[];
+}) {
+  const [rows, setRows] = useState([blank(1), blank(2)]);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
+  const [busy, setBusy] = useState(false);
+  const key = useRef(requestKey);
+  const next = useRef(3);
+  const focus = useRef<number | null>(null);
+  const inputs = useRef(new Map<number, HTMLInputElement>());
+  const list = useId();
+  const compactLabel = "block text-xs font-medium text-stone-600 md:sr-only";
+  const summary = summarizeManualAmounts(rows);
+  const isEuService = rows.some((row) => row.vatClassification === "eu_service_25_base");
+  const diff = summary.debit - summary.credit;
+  const heading = ["Konto", "Radtext", "Debet", "Kredit", "Moms", "Åtgärd"];
+  const grid = "md:grid md:grid-cols-[minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(4rem,.65fr)_minmax(4rem,.65fr)_minmax(6rem,1fr)_2rem] md:gap-2";
+
+  useLayoutEffect(() => {
+    if (focus.current !== null) inputs.current.get(focus.current)?.focus();
+    focus.current = null;
+  }, [rows]);
+
+  function change(id: number, name: keyof ManualJournalInputLine, value: string) {
+    setRows(previous => previous.map(row => row.id === id ? { ...row, [name]: value } : row));
+    setError("");
+  }
+  function append() {
+    const id = next.current++;
+    focus.current = id;
+    setRows(previous => [...previous, blank(id)]);
+  }
+  function remove(index: number) {
+    focus.current = rows[index + 1]?.id ?? rows[index - 1].id;
+    setRows(previous => previous.filter(row => row.id !== rows[index].id));
+  }
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || saved) return;
+    const data = new FormData(event.currentTarget);
+    try {
+      parseManualJournalLines(rows);
+      const missing = rows.findIndex(row => !accounts.some(a => a.account_number === row.accountNumber));
+      if (missing >= 0) throw new Error(`Rad ${missing + 1} behöver ett aktivt konto från kontoplanen.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Kontrollera konteringen.");
+      return;
+    }
+    data.set("lines_json", JSON.stringify(rows));
+    data.set("request_key", key.current);
+    setBusy(true);
+    try {
+      const result = await saveManualJournalDraftAction(data);
+      if (result.draftId) setSaved(result.draftId);
+      else setError(result.error ?? "Utkastet kunde inte sparas.");
+    } catch {
+      setError("Sparandet kunde inte bekräftas. Kontrollera aktivt företag och försök igen.");
+    } finally { setBusy(false); }
+  }
+  if (saved) return <div role="status"><p className="font-semibold">Utkast sparat för granskning</p>
+    <Link className="underline" href={`/hub/bokforing#${saved}`}>Öppna utkastet i granskningskön</Link></div>;
+
+  return <form onSubmit={save} className="text-sm">
+    <fieldset disabled={busy} className="min-w-0 space-y-4">
+      <input type="hidden" name="organization_id" value={organizationId}/>
+      <div className="grid gap-3 sm:grid-cols-[10rem_4rem_1fr]">
+        <label>Datum<input name="happened_on" type="date" className={field} required/></label>
+        <div>Serie<p className="py-2 font-mono">A</p></div>
+        <label>Beskrivning<input name="description" maxLength={500} className={field} required/></label>
+      </div>
+      <datalist id={list}>{accounts.map(a => <option key={a.account_number} value={a.account_number} label={a.account_number + " · " + a.name}/>)}</datalist>
+      <div>
+        <div aria-hidden="true" className={`hidden border-y bg-stone-100 p-2 font-semibold ${grid}`}>
+          {heading.map(title => <span key={title}>{title === "Åtgärd" ? "" : title}</span>)}
+        </div>
+        {rows.map((row, i) => <div key={row.id} role="group" aria-label={`Rad ${i + 1}`} className="border-b p-2">
+          <div className={`grid grid-cols-2 gap-2 ${grid}`}>
+            <label><span className={compactLabel}>Konto</span><input className={field} aria-label={`Konto rad ${i+1}`} list={list} autoComplete="off" required
+              ref={el => { if (el) inputs.current.set(row.id, el); else inputs.current.delete(row.id); }}
+              value={row.accountNumber} onChange={e => change(row.id,"accountNumber",e.target.value)}/>
+              <small>{accounts.find(a => a.account_number === row.accountNumber)?.name}</small></label>
+            <label><span className={compactLabel}>Radtext</span><input className={field} value={row.description} maxLength={500} onChange={e => change(row.id,"description",e.target.value)}/></label>
+            {(["debitSek","creditSek"] as const).map((name,j) => <label key={name}><span className={compactLabel}>{heading[j+2]}</span>
+              <input className={field + " text-right tabular-nums"} inputMode="decimal" value={row[name]} placeholder="0,00" onChange={e => change(row.id,name,e.target.value)}/></label>)}
+            <label><span className={compactLabel}>Moms</span><select className={field} required value={row.vatClassification} onChange={e => change(row.id,"vatClassification",e.target.value)}>
+              <option value="">Välj moms</option><option value="none">Ingen moms</option><option value="domestic_sales_25_base">Försäljning 25 %</option><option value="domestic_sales_25_vat">Utgående 25 %</option>
+              <option value="domestic_purchase_25_base">Inköp 25 %</option><option value="domestic_purchase_25_vat">Ingående 25 %</option><option value="unsupported">Utanför stöd</option>
+              {allowEuServiceVat && <>
+                <option value="eu_service_25_base">EU-tjänst 25 % · underlag</option>
+                <option value="eu_service_25_output_vat">EU-tjänst 25 % · utgående moms</option>
+                <option value="eu_service_25_input_vat">EU-tjänst 25 % · avdragsgill ingående moms</option>
+              </>}
+            </select></label>
+            <button type="button" aria-label={`Ta bort rad ${i+1}`} disabled={rows.length <= 2} onClick={() => remove(i)} className="self-start p-1 disabled:opacity-30">×</button>
+          </div>
+          {summary.errors[i] && <p className="text-red-800">Rad {i+1} · {summary.errors[i]}</p>}
+        </div>)}
+      </div>
+      <button type="button" onClick={append} className="rounded border px-3 py-2">Lägg till rad</button>
+      {isEuService && documents && (
+        documents.length ? (
+          <label className="block">
+            Underlag (valfritt)
+            <select name="document_id" className={field} defaultValue="">
+              <option value="">Välj en uppladdad fil</option>
+              {documents.map((document) => (
+                <option key={document.id} value={document.id}>{document.file_name} · {document.created_at.slice(0, 10)}</option>
+              ))}
+            </select>
+          </label>
+        ) : <p>Inga lediga underlag i företaget. <Link href="/hub/dokument" className="underline">Öppna underlag</Link></p>
+      )}
+      <div aria-live="polite" className="flex flex-wrap justify-end gap-4 border-y py-3 font-medium tabular-nums">
+        <span>Debet {money(summary.debit)}</span><span>Kredit {money(summary.credit)}</span>
+        <span>{summary.incomplete ? "Ofullständig summering" : diff ? `${money(Math.abs(diff))} saknas i ${diff > 0 ? "kredit" : "debet"}` : "Balanserad"}</span>
+      </div>
+      {error && <p role="alert" className="text-red-800">{error}</p>}
+      <button className="rounded bg-stone-900 px-4 py-2 text-white">{busy ? "Sparar…" : "Spara utkast för granskning"}</button>
+    </fieldset>
+  </form>;
+}

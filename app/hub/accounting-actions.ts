@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
   accountingEventTypes,
@@ -9,8 +10,16 @@ import {
   requireAccountingCapability,
   type SupportedBusinessEventType,
 } from "@/src/lib/hub/accounting";
+import {
+  parseManualJournalLines,
+  type ManualJournalInputLine,
+} from "@/src/lib/hub/accounting/manual";
 import { hubFeatureFlags } from "@/src/lib/hub/feature-flags";
 import { normalizeIdempotencyKey } from "@/src/lib/hub/idempotency";
+import {
+  assertFormOrganization,
+  parseOrganizationId,
+} from "@/src/lib/hub/active-organization";
 import { logHubActivity, requireHubContext } from "@/src/lib/hub-server";
 
 function requireAccountingRuntime() {
@@ -27,6 +36,15 @@ function requireString(value: FormDataEntryValue | null, label: string) {
   return value.trim();
 }
 
+function requireCurrentOrganization(formData: FormData, organizationId: string) {
+  const submittedOrganizationId = formData.get("organization_id");
+  const formOrganizationId = parseOrganizationId(
+    typeof submittedOrganizationId === "string" ? submittedOrganizationId : null,
+  );
+
+  assertFormOrganization(formOrganizationId, organizationId);
+}
+
 function parseEventType(value: FormDataEntryValue | null) {
   const eventType = requireString(value, "Händelse");
 
@@ -37,9 +55,61 @@ function parseEventType(value: FormDataEntryValue | null) {
   return eventType as SupportedBusinessEventType;
 }
 
+export async function lockAccountingPeriodAction(formData: FormData) {
+  requireAccountingRuntime();
+  if (process.env.NEXT_PUBLIC_HUB_DATA_ENVIRONMENT !== "local") {
+    throw new Error("Periodlåsning är endast tillgänglig i den lokala piloten.");
+  }
+
+  const { supabase, organization, membership } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
+  if (membership.role !== "owner") {
+    throw new Error("Endast en ägare kan låsa en bokföringsperiod.");
+  }
+  const periodId = parseOrganizationId(requireString(formData.get("period_id"), "Bokföringsperiod"));
+  if (!periodId || formData.get("confirm_lock") !== "yes") {
+    throw new Error("Välj en period och bekräfta låsningen.");
+  }
+
+  const { error } = await supabase.rpc("lock_accounting_period", {
+    target_organization_id: organization.id,
+    target_period_id: periodId,
+  });
+  if (error) {
+    throw new Error("Perioden kunde inte låsas. Ladda om sidan och kontrollera att perioden är öppen.");
+  }
+  revalidatePath("/hub/bokforing");
+}
+
+function parseManualLines(value: FormDataEntryValue | null) {
+  const raw = requireString(value, "Konteringsrader");
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("Konteringsraderna är ogiltiga.");
+  }
+
+  if (!Array.isArray(parsed)) {
+    throw new Error("Konteringsraderna är ogiltiga.");
+  }
+
+  return parseManualJournalLines(
+    parsed.map((line) => ({
+      accountNumber: typeof line?.accountNumber === "string" ? line.accountNumber : "",
+      description: typeof line?.description === "string" ? line.description : "",
+      debitSek: typeof line?.debitSek === "string" ? line.debitSek : "",
+      creditSek: typeof line?.creditSek === "string" ? line.creditSek : "",
+      vatClassification: typeof line?.vatClassification === "string" ? line.vatClassification : "",
+    })) satisfies ManualJournalInputLine[],
+  );
+}
+
 export async function initializeAccountingMvpAction(formData: FormData) {
   requireAccountingRuntime();
   const { supabase, organization, membership, user } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
   requireAccountingCapability(membership.role, "configure");
 
   const fiscalYear = Number(requireString(formData.get("fiscal_year"), "Räkenskapsår"));
@@ -72,6 +142,7 @@ export async function initializeAccountingMvpAction(formData: FormData) {
 export async function saveBookkeepingDraftAction(formData: FormData) {
   requireAccountingRuntime();
   const { supabase, organization, membership, user } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
   requireAccountingCapability(membership.role, "create_draft");
 
   const event = buildAccountingEventInput({
@@ -133,9 +204,78 @@ export async function saveBookkeepingDraftAction(formData: FormData) {
   revalidatePath("/hub/bokforing");
 }
 
+export async function saveManualJournalDraftAction(formData: FormData) {
+  requireAccountingRuntime();
+  const { supabase, organization, membership } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
+  requireAccountingCapability(membership.role, "create_draft");
+
+  const happenedOn = requireString(formData.get("happened_on"), "Datum");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(happenedOn)) {
+    throw new Error("Datumet är ogiltigt.");
+  }
+
+  const description = requireString(formData.get("description"), "Beskrivning");
+  const manual = parseManualLines(formData.get("lines_json"));
+  if (process.env.NEXT_PUBLIC_HUB_DATA_ENVIRONMENT !== "local" &&
+      manual.lines.some((line) => line.vatClassification.startsWith("eu_service_25_"))) {
+    return { error: "Momsklassning för EU-tjänster är tillgänglig i den lokala piloten." };
+  }
+  const selectedDocument = formData.get("document_id");
+  const documentId = typeof selectedDocument === "string" ? parseOrganizationId(selectedDocument) : null;
+  if (selectedDocument && (!documentId || !hubFeatureFlags.documentProcessing ||
+      !manual.lines.some((line) => line.vatClassification === "eu_service_25_base"))) {
+    return { error: "Välj ett giltigt underlag för EU-tjänsteutkastet." };
+  }
+
+  const args = {
+    target_organization_id: organization.id,
+    target_client_request_key: normalizeIdempotencyKey(requireString(formData.get("request_key"), "Begäransnyckel")),
+    target_happened_on: happenedOn,
+    target_description: description,
+    target_lines: manual.lines,
+  };
+  const { data, error } = documentId
+    ? await supabase.rpc("save_manual_eu_draft_with_document", { ...args, target_document_id: documentId })
+    : await supabase.rpc("save_manual_bookkeeping_draft", args);
+
+  if (error || !data) {
+    if (documentId && (error?.code === "42501" || error?.code === "23505")) {
+      return { error: "Underlaget är inte tillgängligt för det här utkastet. Kontrollera aktivt företag och välj en ledig fil." };
+    }
+    return { error: "Utkastet kunde inte sparas. Kontrollera räkenskapsår, öppen period och aktiva konton." };
+  }
+
+  revalidatePath("/hub/bokforing");
+  if (documentId) revalidatePath(`/hub/dokument/${documentId}`);
+  return { draftId: data };
+}
+
+export async function createJournalReversalAction(formData: FormData) {
+  requireAccountingRuntime();
+  const { supabase, organization, membership } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
+  requireAccountingCapability(membership.role, "create_draft");
+
+  const originalId = parseOrganizationId(requireString(formData.get("original_id"), "Original"));
+  if (!originalId) throw new Error("Originalverifikationen är ogiltig.");
+  const { data, error } = await supabase.rpc("save_manual_journal_reversal", {
+    target_organization_id: organization.id,
+    target_original_id: originalId,
+    target_happened_on: requireString(formData.get("happened_on"), "Datum"),
+    target_reason: requireString(formData.get("reason"), "Rättelseorsak"),
+  });
+
+  if (error || !data) redirect(`/hub/bokforing/verifikation/${originalId}?correctionError=1`);
+
+  revalidatePath("/hub/bokforing");
+  redirect(`/hub/bokforing#${data}`);
+}
+
 export async function approveBookkeepingDraftAction(formData: FormData) {
   requireAccountingRuntime();
   const { supabase, organization, membership, user } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
   requireAccountingCapability(membership.role, "approve_draft");
   const draftId = requireString(formData.get("draft_id"), "Utkast");
   const { error } = await supabase.rpc("approve_bookkeeping_draft", {
@@ -159,6 +299,7 @@ export async function approveBookkeepingDraftAction(formData: FormData) {
 export async function postBookkeepingDraftAction(formData: FormData) {
   requireAccountingRuntime();
   const { supabase, organization, membership, user } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
   requireAccountingCapability(membership.role, "post_journal");
   const draftId = requireString(formData.get("draft_id"), "Utkast");
   const { data, error } = await supabase.rpc("post_bookkeeping_draft", {
@@ -180,5 +321,46 @@ export async function postBookkeepingDraftAction(formData: FormData) {
     entityId: data,
     description: "En verifierad verifikation bokfördes i serie A.",
   });
+  revalidatePath("/hub/bokforing");
+  revalidatePath("/hub/rapporter", "layout");
+  redirect(`/hub/bokforing/verifikation/${data}`);
+}
+
+export async function postManualBookkeepingDraftDirectAction(formData: FormData) {
+  requireAccountingRuntime();
+  const { supabase, organization, membership } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
+  if (membership.role !== "owner") throw new Error("Direktbokföring kräver ägarroll.");
+
+  const { data, error } = await supabase.rpc("post_manual_bookkeeping_draft_direct", {
+    target_organization_id: organization.id,
+    target_draft_id: requireString(formData.get("draft_id"), "Utkast"),
+  });
+
+  if (error || !data) {
+    throw new Error(error?.code === "42501"
+      ? "Direktbokföring kräver aktuell behörighet och ett eget manuellt utkast."
+      : "Utkastet kunde inte direktbokföras. Kontrollera utkastets status, perioden och kontona.");
+  }
+
+  revalidatePath("/hub/bokforing");
+  redirect(`/hub/bokforing/verifikation/${data}`);
+}
+
+export async function setDirectBookkeepingGrantAction(formData: FormData) {
+  requireAccountingRuntime();
+  const { supabase, organization, membership } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
+  if (membership.role !== "owner") throw new Error("Ägarroll krävs för att hantera direktbokföring.");
+
+  const enabled = formData.get("enabled");
+  if (enabled !== "true" && enabled !== "false") throw new Error("Ogiltigt behörighetsval.");
+
+  const { error } = await supabase.rpc("set_direct_bookkeeping_grant", {
+    target_organization_id: organization.id,
+    target_user_id: requireString(formData.get("user_id"), "Ägare"),
+    target_enabled: enabled === "true",
+  });
+  if (error) throw new Error("Direktbokföringsrätten kunde inte ändras.");
   revalidatePath("/hub/bokforing");
 }

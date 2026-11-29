@@ -3,6 +3,13 @@ import "server-only";
 import { hasAccountingCapability } from "./hub/accounting/access.ts";
 import { hubFeatureFlags } from "./hub/feature-flags.ts";
 import { requireHubContext } from "./hub-server.ts";
+import { fetchAll, readJournalLines, readReports } from "./hub/accounting/journal-queries.ts";
+import { isReportDate, reportPeriod, type ReportDateFilters } from "./hub/accounting/report-period.ts";
+import type { ReportPeriod } from "./hub/accounting/reports.ts";
+import { buildVatReport, type VatReportPeriod } from "./hub/accounting/vat.ts";
+import type { Database } from "./supabase.ts";
+
+type DirectBookkeepingOwners = Database["public"]["Functions"]["list_direct_bookkeeping_owners"]["Returns"];
 
 type QueryError = {
   code?: string;
@@ -39,7 +46,9 @@ export async function getAccountingOverview() {
     runtimeEnabled,
     databaseReady: false,
     permissions,
+    directBookkeepingOwners: [] as DirectBookkeepingOwners,
     settings: null,
+    pilotApproved: false,
     accounts: [],
     fiscalYears: [],
     periods: [],
@@ -70,6 +79,7 @@ export async function getAccountingOverview() {
     readyToPostResult,
     postedResult,
     openPeriodsResult,
+    directBookkeepingOwnersResult,
   ] = await Promise.all([
     supabase
       .from("company_accounting_settings")
@@ -91,12 +101,15 @@ export async function getAccountingOverview() {
       .eq("organization_id", organization.id)
       .order("starts_on", { ascending: false })
       .limit(3),
-    supabase
-      .from("accounting_periods")
+    fetchAll((from, to) => supabase.from("accounting_periods")
       .select("id, organization_id, fiscal_year_id, starts_on, ends_on, status, created_at, updated_at")
       .eq("organization_id", organization.id)
       .order("starts_on", { ascending: false })
-      .limit(18),
+      .order("id")
+      .range(from, to)).then(
+        (data) => ({ data, error: null }),
+        (error: QueryError) => ({ data: null, error }),
+      ),
     supabase
       .from("business_events")
       .select("id, organization_id, event_type, status, happened_on, amount_minor, currency, facts, source_entity_type, source_entity_id, created_by, posted_journal_entry_id, client_request_key, request_hash, created_at, updated_at")
@@ -134,6 +147,9 @@ export async function getAccountingOverview() {
       .select("id", { count: "exact", head: true })
       .eq("organization_id", organization.id)
       .eq("status", "open"),
+    membership.role === "owner"
+      ? supabase.rpc("list_direct_bookkeeping_owners", { target_organization_id: organization.id })
+      : null,
   ]);
 
   const errors = [
@@ -159,10 +175,24 @@ export async function getAccountingOverview() {
     throw firstError;
   }
 
+  const approvalResult = settingsResult.data
+    ? null
+    : await supabase.from("accounting_pilot_approvals")
+      .select("organization_id")
+      .eq("organization_id", organization.id)
+      .maybeSingle();
+
+  if (approvalResult?.error) {
+    if (isMissingAccountingSchema([approvalResult.error])) return emptyOverview;
+    throw approvalResult.error;
+  }
+
   return {
     ...emptyOverview,
     databaseReady: true,
     settings: settingsResult.data,
+    pilotApproved: Boolean(approvalResult?.data),
+    directBookkeepingOwners: directBookkeepingOwnersResult?.data ?? [],
     accounts: accountsResult.data ?? [],
     fiscalYears: fiscalYearsResult.data ?? [],
     periods: periodsResult.data ?? [],
@@ -176,4 +206,175 @@ export async function getAccountingOverview() {
       openPeriods: openPeriodsResult.count ?? 0,
     },
   };
+}
+
+export async function getJournalEntryDetail(journalEntryId: string) {
+  const { supabase, organization, membership } = await requireHubContext();
+  const entryResult = await supabase
+    .from("journal_entries")
+    .select("id, organization_id, fiscal_year_id, accounting_period_id, business_event_id, source_document_id, idempotency_key_id, journal_series, journal_number, posted_on, description, posting_rule_id, posting_rule_version, created_by, approved_by, created_at")
+    .eq("organization_id", organization.id)
+    .eq("id", journalEntryId)
+    .maybeSingle();
+
+  if (entryResult.error) throw entryResult.error;
+  if (!entryResult.data) return null;
+
+  const entry = entryResult.data;
+  const [lines, linksResult, reversalEvents, sourceResult] = await Promise.all([
+    readJournalLines(supabase, organization.id, entry.id),
+    supabase.from("correction_links")
+      .select("original_journal_entry_id, correction_journal_entry_id, reason")
+      .eq("organization_id", organization.id)
+      .or(`original_journal_entry_id.eq.${entry.id},correction_journal_entry_id.eq.${entry.id}`),
+    supabase.from("business_events")
+      .select("id")
+      .eq("organization_id", organization.id)
+      .eq("event_type", "manual_journal_entry")
+      .contains("facts", { reversesJournalEntryId: entry.id })
+      .maybeSingle(),
+    entry.source_document_id
+      ? supabase.from("source_documents").select("document_id")
+        .eq("organization_id", organization.id).eq("id", entry.source_document_id).maybeSingle()
+      : { data: null, error: null },
+  ]);
+  if (linksResult.error) throw linksResult.error;
+  if (reversalEvents.error) throw reversalEvents.error;
+  if (sourceResult.error) throw sourceResult.error;
+
+  const links = linksResult.data ?? [];
+  const relatedIds = links.map((link) => link.original_journal_entry_id === entry.id
+    ? link.correction_journal_entry_id
+    : link.original_journal_entry_id);
+  const [relatedEntries, pendingDraft, sourceDocument] = await Promise.all([
+    relatedIds.length
+      ? supabase.from("journal_entries").select("id, journal_series, journal_number")
+        .eq("organization_id", organization.id).in("id", relatedIds)
+      : { data: [], error: null },
+    reversalEvents.data && !links.length
+      ? supabase.from("bookkeeping_drafts").select("id")
+        .eq("organization_id", organization.id)
+        .eq("business_event_id", reversalEvents.data.id).maybeSingle()
+      : { data: null, error: null },
+    sourceResult.data
+      ? supabase.from("documents").select("id")
+        .eq("organization_id", organization.id).eq("id", sourceResult.data.document_id).maybeSingle()
+      : { data: null, error: null },
+  ]);
+  if (relatedEntries.error) throw relatedEntries.error;
+  if (pendingDraft.error) throw pendingDraft.error;
+  if (sourceDocument.error) throw sourceDocument.error;
+
+  return {
+    organization,
+    entry,
+    lines,
+    documentId: sourceDocument.data?.id,
+    corrections: links.map((link, index) => ({
+      id: relatedIds[index],
+      isOriginal: link.correction_journal_entry_id === entry.id,
+      reason: link.reason,
+      entry: relatedEntries.data?.find((related) => related.id === relatedIds[index]),
+    })),
+    pendingCorrectionId: pendingDraft.data?.id,
+    canCreateCorrection: hubFeatureFlags.accounting && hubFeatureFlags.safeMutations
+      && hasAccountingCapability(membership.role, "create_draft")
+      && entry.posting_rule_id === "manual_journal_entry"
+      && lines.length >= 2 && lines.every((line) => line.vat_classification === "none" && !line.vat_code_id)
+      && !links.length && !reversalEvents.data,
+  };
+}
+
+export async function getReportPeriod(filters: ReportDateFilters): Promise<ReportPeriod> {
+  if (isReportDate(filters.from) && isReportDate(filters.to)) {
+    return { from: filters.from, to: filters.to };
+  }
+
+  const { supabase, organization } = await requireHubContext();
+  const { data, error } = await supabase.from("fiscal_years")
+    .select("starts_on, ends_on, status")
+    .eq("organization_id", organization.id)
+    .order("starts_on", { ascending: false });
+
+  if (error && !isMissingAccountingSchema([error])) throw error;
+
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const fiscalYear = data?.find((year) => year.starts_on <= today && today <= year.ends_on)
+    ?? data?.find((year) => year.status === "open");
+  return reportPeriod(filters, now, fiscalYear);
+}
+
+export async function getAccountingReports(period: ReportPeriod) {
+  const { supabase, organization } = await requireHubContext();
+  return readReports(supabase, organization.id, period);
+}
+
+export async function getVatReport(period: VatReportPeriod) {
+  const { supabase, organization, membership } = await requireHubContext();
+  if (!hasAccountingCapability(membership.role, "view")) {
+    throw new Error("Du saknar behörighet att läsa momsunderlaget.");
+  }
+
+  const [settingsResult, entries] = await Promise.all([
+    supabase
+      .from("company_accounting_settings")
+      .select("vat_registered, vat_period, vat_reporting_configured_at")
+      .eq("organization_id", organization.id)
+      .maybeSingle(),
+    fetchAll((from, to) => supabase
+      .from("journal_entries")
+      .select("id, posted_on, journal_series, journal_number, description")
+      .eq("organization_id", organization.id)
+      .gte("posted_on", period.from)
+      .lte("posted_on", period.to)
+      .order("posted_on")
+      .order("journal_number")
+      .range(from, to)),
+  ]);
+
+  if (settingsResult.error) {
+    if (isMissingAccountingSchema([settingsResult.error])) {
+      return { organization, databaseReady: false as const, settings: null, report: null, configurationIssues: [] as string[] };
+    }
+    throw settingsResult.error;
+  }
+
+  const lines = await fetchAll((from, to) => supabase
+    .from("journal_lines")
+    .select("journal_entry_id, debit_minor, credit_minor, vat_classification")
+    .eq("organization_id", organization.id)
+    .order("created_at")
+    .range(from, to));
+
+  const report = buildVatReport({
+    entries: entries.map((row) => ({
+      id: row.id,
+      postedOn: row.posted_on,
+      series: row.journal_series,
+      number: row.journal_number,
+      description: row.description,
+    })),
+    lines: lines.map((row) => ({
+      entryId: row.journal_entry_id,
+      debitMinor: row.debit_minor,
+      creditMinor: row.credit_minor,
+      vatClassification: row.vat_classification,
+    })),
+    period,
+  });
+
+  const settings = settingsResult.data;
+  const configurationIssues = [
+    !settings ? "Bokföringsinställningar saknas." : false,
+    settings && !settings.vat_reporting_configured_at
+      ? "Momsregistrering och redovisningsperiod är inte uttryckligen bekräftade."
+      : false,
+    settings?.vat_registered === false
+      ? "Företaget är markerat som inte momsregistrerat."
+      : false,
+    !settings?.vat_period ? "Momsperiod saknas." : false,
+  ].filter((issue): issue is string => Boolean(issue));
+
+  return { organization, databaseReady: true as const, settings, report, configurationIssues };
 }

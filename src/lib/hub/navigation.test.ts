@@ -7,17 +7,16 @@ import {
   isHubPathActive,
 } from "./navigation.ts";
 
-test("hub navigation exposes the seven approved main areas", () => {
+test("hub navigation makes bookkeeping and evidence primary while preserving options", () => {
   assert.deepEqual(
     hubNavAreas.map((area) => area.label),
     [
       "Översikt",
-      "Kunder & affärer",
-      "Ekonomi",
-      "Dokument",
-      "Processer",
-      "Integrationer",
-      "Inställningar",
+      "Bokföring",
+      "Underlag",
+      "Rapporter",
+      "Företag & inställningar",
+      "Tillval",
     ],
   );
 });
@@ -27,14 +26,15 @@ test("grouping preserves every existing route and includes integrations", () => 
     getHubNavItems().map((item) => item.href),
     [
       "/hub",
-      "/hub/kunder",
-      "/hub/uppgifter",
-      "/hub/fakturor",
       "/hub/bokforing",
       "/hub/dokument",
+      "/hub/rapporter",
+      "/hub/installningar",
+      "/hub/kunder",
+      "/hub/fakturor",
+      "/hub/uppgifter",
       "/hub/processer",
       "/hub/integrationer",
-      "/hub/installningar",
     ],
   );
 });
@@ -44,10 +44,10 @@ test("active state matches nested routes without activating overview globally", 
   assert.equal(isHubPathActive("/hub/kunder", "/hub"), false);
   assert.equal(isHubPathActive("/hub", "/hub"), true);
 
-  const customerArea = hubNavAreas.find((area) => area.id === "customers-business");
-  assert.ok(customerArea);
-  assert.equal(isHubAreaActive("/hub/uppgifter", customerArea), true);
-  assert.equal(isHubAreaActive("/hub/bokforing", customerArea), false);
+  const optionsArea = hubNavAreas.find((area) => area.id === "options");
+  assert.ok(optionsArea);
+  assert.equal(isHubAreaActive("/hub/uppgifter", optionsArea), true);
+  assert.equal(isHubAreaActive("/hub/bokforing", optionsArea), false);
 });
 
 test("navigation labels and compact labels are non-empty and routes are unique", () => {

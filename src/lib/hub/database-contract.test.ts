@@ -263,3 +263,50 @@ test("Phase C requires a validated approval workflow for accounting writes", () 
     /Managers can manage (business_events|bookkeeping_drafts)/i,
   );
 });
+
+test("manual bookkeeping migration keeps server-side period, account and balance checks", () => {
+  const migration = readFileSync(
+    resolve(process.cwd(), "supabase", "migrations", "20261124120000_manual_bookkeeping_drafts.sql"),
+    "utf8",
+  );
+
+  assert.match(migration, /save_manual_bookkeeping_draft/);
+  assert.match(migration, /can_manage_org_data\(target_organization_id\)/);
+  assert.match(migration, /No open fiscal year and period covers the event date/);
+  assert.match(migration, /Bookkeeping draft references an unavailable account/);
+  assert.match(migration, /Debit and credit do not balance/);
+  assert.match(migration, /grant execute on function public\.save_manual_bookkeeping_draft/);
+});
+
+test("VAT reporting keeps classifications explicit and posted rows immutable", () => {
+  const migration = readFileSync(
+    resolve(process.cwd(), "supabase", "migrations", "20261127165622_vat_reporting_foundation.sql"),
+    "utf8",
+  );
+
+  assert.match(migration, /add column if not exists vat_classification text/);
+  assert.match(migration, /domestic_sales_25_base[\s\S]*domestic_purchase_25_vat/);
+  assert.match(migration, /save_manual_bookkeeping_draft[\s\S]*VAT classification/);
+  assert.match(migration, /post_bookkeeping_draft[\s\S]*vat_classification/);
+  assert.match(migration, /can_manage_org_data\(target_organization_id\)/);
+  assert.match(migration, /can_manage_org_settings\(target_organization_id\)/);
+  assert.match(migration, /revoke all on function public\.post_bookkeeping_draft/);
+});
+
+test("marketing posts dependency precedes its scope migration without changing existing data", () => {
+  const basePosts = readFileSync(
+    resolve(process.cwd(), "supabase", "migrations", "20260922133620_create_marketing_posts.sql"),
+    "utf8",
+  );
+  const scopedPosts = readFileSync(
+    resolve(process.cwd(), "supabase", "migrations", "20260922133621_separate_altura_nova_marketing_posts.sql"),
+    "utf8",
+  );
+
+  assert.match(basePosts, /create table if not exists public\.posts/);
+  assert.match(basePosts, /alter table public\.posts enable row level security/);
+  assert.match(basePosts, /Authenticated users can manage posts/);
+  assert.match(basePosts, /revoke truncate, references, trigger on table public\.posts/);
+  assert.match(scopedPosts, /set site_scope = 'legacy'/);
+  assert.match(scopedPosts, /Public can read Altura Nova posts/);
+});

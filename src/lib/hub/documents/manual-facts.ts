@@ -177,13 +177,15 @@ export function documentReviewStatusLabel(status: string) {
       return "Redo att granska";
     case "linked":
       return "Kopplad till utkast";
+    case "posted":
+      return "Bokförd";
     default:
       return status;
   }
 }
 
 export function documentReviewStatusTone(status: string) {
-  if (status === "linked") return "success" as const;
+  if (status === "linked" || status === "posted") return "success" as const;
   if (status === "ready_for_review") return "warning" as const;
   return "neutral" as const;
 }

@@ -3,9 +3,16 @@ begin;
 select plan(23);
 
 select is(
-  (select count(*)::integer from public.organizations where org_number like 'TEST-%'),
+  (
+    select count(*)::integer
+    from public.organizations
+    where (id, org_number) in (
+      ('10000000-0000-4000-8000-000000000001'::uuid, 'TEST-ALPHA'),
+      ('20000000-0000-4000-8000-000000000002'::uuid, 'TEST-BETA')
+    )
+  ),
   2,
-  'synthetic test organizations are available'
+  'both seeded security test organizations are available'
 );
 
 set local role authenticated;
