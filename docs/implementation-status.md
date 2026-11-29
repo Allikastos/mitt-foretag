@@ -2,6 +2,31 @@
 
 Senast uppdaterad 2026-11-29
 
+## Uppgradering av fylld databas från `d158f51` till `4f7ed75`
+
+**Migrationskedjan är redo för en draft-PR.** Provet kördes med Supabase CLI 2.114.0 i den separata lokala stacken `altura_upgrade_loztin_local` (databasport 60422). Alla data var syntetiska.
+
+### Baslinje och migrationshistorik
+
+1. Från Git-versionen `d158f51` kördes de nio Hub-migrationerna, därefter samma versions fristående `supabase/posts.sql` och till sist scope-migrationen `20260922133621` via CLI. Detta återskapade en installation där marknadstabellen fanns innan dess bas fick ett migrationsnummer. CLI registrerade tio migrationer. Den syntetiska seeden kompletterades med en namngiven redaktör, fyra artiklar och tre bokförda inköp med underlagskopplingar. Beta stängdes av efter sin bokföring.
+2. Kontrollvärden sparades innan migrationskatalogen ersattes med filerna från `4f7ed75`. Ordinarie `supabase migration up --local` avbröt före första skrivningen med `LegacyMigrationMissingRemoteError`: `Found local migration files to be inserted before the last migration on remote database.` Historiken innehöll fortfarande tio rader. CLI pekade ut `20260922133620_create_marketing_posts.sql`.
+3. Efter avstämning av samtliga 16 väntande filer kördes `supabase migration up --local --include-all` med testkatalogen som `--workdir`. Då kördes `20260922133620` först mot den befintliga tabellen, följd av de 15 novembermigrationerna. CLI hoppade över redan registrerade `20260922133621`. Alla tio ursprungliga historikrader var identiska efteråt. Slutläget var 26 registrerade versioner och en ny ordinarie körning gav noll väntande migrationer. Ingen historikreparation behövdes.
+
+### Före och direkt efter uppgraderingen
+
+| Kontroll | Verifierat utfall |
+| --- | --- |
+| Marknadsartiklar | Samma fyra fullständiga artikelrader, inklusive innehåll, status, scope och tidsstämplar. Både `altura_nova` och `legacy` hade en publicerad artikel och ett utkast. |
+| Redaktörspolicy | Samma RLS-definition och samma resultat vid skrivprov som rullades tillbaka. Anonym och vanlig medlem såg endast den publicerade Altura Nova-artikeln. Medlemmen nekades att skapa och kunde ändra noll rader. Redaktören kunde läsa och ändra båda Altura Nova-raderna och skapa en ny, samt ändra noll legacy-rader. |
+| Tabellprivilegier | Basmigrationen tog bort `TRUNCATE`, `REFERENCES` och `TRIGGER` på `posts` från `anon` och `authenticated`. Inga tabellprivilegier tillkom för rollerna. |
+| Bokföring | Alfa hade A1 och A2 med nästa nummer 3. Beta hade B1 med nästa nummer 2. Alla sex konteringsrader var identiska. Saldona på 5460 och 1930 var +275/−275 kr i Alfa och +99/−99 kr i Beta. |
+| Underlag | Alla tre verifikationer pekade på samma underlag och dokument som tidigare. Kontrollfrågan följde även affärshändelsens och underlagets hänvisningar tillbaka samt det bokförda utkastets ID. Provet omfattade databaslänkarna. |
+| Företagsstatus | Alfa behöll aktiv bokföring och Beta förblev avstängt. Godkännandetabellen för första aktivering var tom. De nya separata godkännandena för periodlås och EU-bokföring var av för båda företagen. |
+
+Efter jämförelsen sparades, underlagskopplades, godkändes och bokfördes ett nytt inköp på 50 kr via de uppgraderade RPC:erna som Alfas autentiserade ägare. Det fick **A3**. Alfas räknare gick till 4 och Betas stod kvar på 2. Alla tidigare verifikationer, konteringsrader och underlagskopplingar fanns kvar.
+
+Lokala kontrollfiler och körloggar sparades i `/private/tmp/altura-upgrade-lozTiN/evidence/`. `before-controls.json` och `after-controls.json` var byteidentiska. Båda hade SHA-256 `0e68ab00a7d8a457c0ff3be45bcb879125add34c6e427c8cfb3a1eb3ae98b4c0`. Behörighetsproven och tabellprivilegierna sparades separat.
+
 ## Samtidiga utkast och kundåtkomst till underlag 2026-11-29
 
 Rättelsen verifierades mot `9996495` i den isolerade syntetiska stacken `altura_git_review_zor2ud_local`. En ny migration låser den öppna periodraden och därefter företagets aktiva inställningsrad med `FOR SHARE`. Låsen hålls till transaktionens slut. Kontrollen gäller manuella utkast, det äldre utkastflödet och godkännande. Vid avslag rullas hela skrivningen tillbaka. [Migration](../supabase/migrations/20261129134813_serialize_draft_checks_and_scope_document_claims.sql)
@@ -17,7 +42,7 @@ PostgreSQL:s isolationstestare verifierade alla sju transaktionsordningarna mot 
 
 Det gemensamma skyddet för underlagskoppling kontrollerar nu dokumentets kund med `can_access_customer`. Det äldre flödets andra RPC kontrollerar också den som slutför kopplingen. Före rättelsen kunde en medlem reservera en otilldelad kunds underlag och slutföra en annan användares reservation. Efter rättelsen nekades medlemmen i både det äldre flödet och EU-flödet. Proven visade att inget av de nekade sparförsöken lämnade en reservation. Samma två underlag kunde sedan kopplas av behöriga användare och båda länkarna till affärshändelserna stämde. Fyra riktade pgTAP-filer gav 78 godkända kontroller. Även 17 projekttester av databaskontraktet passerade. [Underlagsprov](../supabase/tests/bookkeeping_document_access.test.sql)
 
-**Nästa separata uppgift** är uppgraderingsprovet från en fylld `d158f51`-databas med tidigare migrationshistorik.
+Uppgraderingsprovet som följde på denna rättelse redovisas överst i dokumentet.
 
 ## Rättelser efter Git-granskningen 2026-11-29
 
@@ -26,7 +51,7 @@ Det gemensamma skyddet för underlagskoppling kontrollerar nu dokumentets kund m
 - **Periodlås och EU-bokföring.** Efter grundinställningen ger plattformsoperatören ett separat godkännande per funktion och företag. Uppdatera exakt företagets rad i `company_accounting_settings` med betrodd `service_role` och verifiera det returnerade värdet för `period_lock_approved` eller `eu_service_vat_approved`. Båda börjar som `false` även för tidigare aktiva företag. Sätt respektive flagga till `false` för att återkalla den. Databasen kontrollerar godkännandet vid periodlås, vid sparande av EU-rader och när verifikationsraderna skrivs vid granskad eller direkt bokföring. Den lokala Hubben visar respektive val när företaget har godkänts.
 - **Bankavstämning.** Bekräfta och ångra återföringspar kräver aktiv bokföring. Båda operationerna tar ett delat radlås på företagets inställningar som hålls tills transaktionen avslutas.
 - **Riktad verifiering.** I den syntetiska `altura_git_review_zor2ud_local` passerade 56 pgTAP-kontroller, varav 29 i det nya provet. Det omfattade vanlig användare och redaktör, företagsspecifika godkännanden, EU-underlag, återkallelse mellan utkast och bokföring i båda bokföringsvägarna, periodlås och återföringspar. Ett separat transaktionsprov bevarade en snävare befintlig redaktörspolicy i båda installationsvägarna. 21 riktade projekttester, typkontroll och riktad lint passerade. [Databasprov](../supabase/tests/pilot_write_permissions.test.sql)
-- **Öppet efter P1-commiten.** Granskningen identifierade även samtidig avstängning eller periodlås vid utkast och granskning, samt kundåtkomst i det äldre underlagsflödet. Det fullständiga uppgraderingsprovet från en fylld `d158f51`-databas med tidigare migrationshistorik återstår.
+- **Öppet efter P1-commiten.** Granskningen identifierade även samtidig avstängning eller periodlås vid utkast och granskning, samt kundåtkomst i det äldre underlagsflödet. Dessa rättelser och det efterföljande uppgraderingsprovet redovisas ovan.
 
 ## Uppladdat underlag till manuellt EU-utkast 2026-11-29
 
