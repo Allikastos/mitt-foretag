@@ -34,7 +34,7 @@ export default async function NewJournalPage({ searchParams }: { searchParams: P
         line.debit_minor - line.credit_minor === row.amount_minor)) notFound();
     bank = { ...row, href: `${bankReconciliationPath}?statement=${statementId}#bankrad-${bankId}` };
   }
-  const allowDocumentSelection = (allowEuServiceVat || bank) && hubFeatureFlags.documentProcessing;
+  const allowDocumentSelection = hubFeatureFlags.documentProcessing;
   const [accounts, documents, linkedSources] = await Promise.all([
     canCreate ? readActiveAccounts(supabase, organization.id) : [],
     canCreate && allowDocumentSelection

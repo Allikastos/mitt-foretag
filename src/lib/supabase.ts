@@ -1388,6 +1388,10 @@ export type Database = {
         };
         Returns: string;
       };
+      save_manual_journal_draft_with_document: {
+        Args: Database["public"]["Functions"]["save_manual_eu_draft_with_document"]["Args"];
+        Returns: string;
+      };
       approve_bookkeeping_draft: {
         Args: {
           target_organization_id: string;

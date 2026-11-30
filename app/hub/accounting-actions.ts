@@ -253,8 +253,8 @@ export async function saveManualJournalDraftAction(formData: FormData) {
 
   const description = requireString(formData.get("description"), "Beskrivning");
   const manual = parseManualLines(formData.get("lines_json"));
-  if (!allowsManualEuServiceVat(process.env) &&
-      manual.lines.some((line) => line.vatClassification.startsWith("eu_service_25_"))) {
+  const hasEuVat = manual.lines.some((line) => line.vatClassification.startsWith("eu_service_25_"));
+  if (!allowsManualEuServiceVat(process.env) && hasEuVat) {
     return { error: euEnvironmentError };
   }
   const bankInput = formData.get("bank_transaction_id");
@@ -264,9 +264,8 @@ export async function saveManualJournalDraftAction(formData: FormData) {
   }
   const selectedDocument = formData.get("document_id");
   const documentId = typeof selectedDocument === "string" ? parseOrganizationId(selectedDocument) : null;
-  if (selectedDocument && (!documentId || !hubFeatureFlags.documentProcessing ||
-      (!bankId && !manual.lines.some((line) => line.vatClassification === "eu_service_25_base")))) {
-    return { error: "Välj ett giltigt underlag för EU-tjänsteutkastet." };
+  if (selectedDocument && (!documentId || !hubFeatureFlags.documentProcessing)) {
+    return { error: "Välj ett giltigt uppladdat underlag." };
   }
 
   const args = {
@@ -283,7 +282,9 @@ export async function saveManualJournalDraftAction(formData: FormData) {
       target_lines: manual.lines, target_document_id: documentId,
     })
     : documentId
-    ? await supabase.rpc("save_manual_eu_draft_with_document", { ...args, target_document_id: documentId })
+    ? await supabase.rpc(hasEuVat ? "save_manual_eu_draft_with_document" : "save_manual_journal_draft_with_document", {
+      ...args, target_document_id: documentId,
+    })
     : await supabase.rpc("save_manual_bookkeeping_draft", args);
 
   if (error || !data) {

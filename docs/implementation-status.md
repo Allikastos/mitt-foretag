@@ -2,6 +2,12 @@
 
 Senast uppdaterad 2026-11-30
 
+## Underlag till manuellt svenskt konteringsutkast
+
+Det manuella konteringsbordet visar det befintliga underlagsvalet även för vanliga svenska utkast när dokumenthantering är aktiv. Konton och momsklassning väljs fortfarande manuellt. Sparandet återanvänder den gemensamma databaskontrollen för behörighet i aktivt företag, kundåtkomst och skydd av befintliga kopplingar. EU- och bankutkast använder sina befintliga sparvägar. [Migration](../supabase/migrations/20261130195118_manual_journal_document_link.sql)
+
+I den isolerade lokala Hubben gick ett syntetiskt kvitto att välja. Via den nya sparfunktionen, godkännande och bokföring blev det privatbetalda inköpet **A1** med 100 kr i debet på 5460, 25 kr i debet på 2641 och 125 kr i kredit på 2018. A1 saknade rader på 1930, gav 25 kr i ruta 48 och länkade till kvittot i båda riktningarna. Databasen nekade underlaget från ett annat företag och ett försök att koppla det använda kvittot till ett nytt utkast. Ett identiskt omförsök återanvände samma utkast. 14 riktade projekttester, typkontroll och riktad lint passerade.
+
 ## Verifikationsstatus, originalunderlag och återföring
 
 Verifikationsvyn visar **Bokförd** separat från originalperiodens status och samlar det länkade originalunderlaget vid verifikationens uppgifter. För en tillåten hel återföring föreslår vyn första giltiga datum enligt befintliga periodregler och visar de spegelvända konteringsraderna före sparandet. För övriga verifikationer visas orsaken till att återföring saknas. Rättelseutkastet sparas genom befintlig serveråtgärd och granskningskö.

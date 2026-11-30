@@ -21,7 +21,6 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showEuTemplate, setShowEuTemplate] = useState(false);
   const key = useRef(requestKey);
   const next = useRef(3);
   const focus = useRef<number | null>(null);
@@ -29,7 +28,6 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
   const list = useId();
   const compactLabel = "block text-xs font-medium text-stone-600 md:sr-only";
   const summary = summarizeManualAmounts(rows);
-  const isEuService = rows.some((row) => row.vatClassification === "eu_service_25_base");
   const diff = summary.debit - summary.credit;
   const heading = ["Konto", "Radtext", "Debet", "Kredit", "Moms", "Åtgärd"];
   const grid = "md:grid md:grid-cols-[minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(4rem,.65fr)_minmax(4rem,.65fr)_minmax(6rem,1fr)_2rem] md:gap-2";
@@ -112,7 +110,7 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
       </div>
       <datalist id={list}>{accounts.map(a => <option key={a.account_number} value={a.account_number} label={a.account_number + " · " + a.name}/>)}</datalist>
       {allowEuServiceVat && !bank && (
-        <details onToggle={event => setShowEuTemplate(event.currentTarget.open)} className="rounded border p-3">
+        <details className="rounded border p-3">
           <summary className="cursor-pointer font-semibold">EU-tjänst 25 %</summary>
           <p className="mt-2">För en fullt betald EU-tjänst med full avdragsrätt. Förslaget ersätter raderna i konteringsbordet.</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -161,7 +159,7 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
         </div>)}
       </div>
       <button type="button" onClick={append} className="rounded border px-3 py-2">Lägg till rad</button>
-      {(isEuService || showEuTemplate || !!bank) && documents && (
+      {documents && (
         documents.length ? (
           <label className="block">
             Underlag (valfritt)
