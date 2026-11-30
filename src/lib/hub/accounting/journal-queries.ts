@@ -35,7 +35,7 @@ export async function readReports(supabase: Client, organizationId: string, peri
 
 export function readActiveAccounts(supabase: Client, organizationId: string) {
   return fetchAll((first, last) => supabase.from("accounting_accounts")
-    .select("account_number, name").eq("organization_id", organizationId).eq("is_active", true)
+    .select("account_number, name, kind").eq("organization_id", organizationId).eq("is_active", true)
     .order("account_number").range(first, last));
 }
 

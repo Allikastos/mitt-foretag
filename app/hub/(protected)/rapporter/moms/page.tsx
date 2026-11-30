@@ -110,6 +110,23 @@ export default async function VatReportPage({
               <p className="mt-2 font-medium text-[var(--hub-text)]">{label}</p>
               <p className="mt-2 text-xl font-semibold tabular-nums">{wholeKronor(Number(amount))}</p>
               <p className="text-sm tabular-nums text-[var(--hub-muted)]">Före avrundning {money(Number(exactMinor))}</p>
+              {(box === "21" || box === "30" || box === "48") && (
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer font-medium" aria-label={`Visa rader för ruta ${box}`}>Visa rader</summary>
+                  {report.rowsByBox[`box${box}`].length ? (
+                    <ul className="mt-2 space-y-2">
+                      {report.rowsByBox[`box${box}`].map((row, index) => (
+                        <li key={`${row.entry.id}-${index}`} className="flex flex-wrap justify-between gap-x-3">
+                          <Link className="underline" href={`/hub/bokforing/verifikation/${row.entry.id}`}>
+                            {row.entry.postedOn} · {row.entry.series}{row.entry.number} · {row.entry.description}
+                          </Link>
+                          <span className="tabular-nums">{row.accountNumber && `${row.accountNumber} · `}{money(row.amountMinor)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="mt-2">Inga rader i urvalet.</p>}
+                </details>
+              )}
             </div>
           ))}
         </div>

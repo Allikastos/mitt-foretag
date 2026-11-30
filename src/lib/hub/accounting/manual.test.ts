@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseManualJournalLines, summarizeManualAmounts } from "./manual.ts";
+import { euServiceTemplateLines, parseManualJournalLines, summarizeManualAmounts } from "./manual.ts";
+
+test("EU service template proposes four balanced Workspace lines", () => {
+  const { lines } = parseManualJournalLines(euServiceTemplateLines("153,00", "4535", "1940"));
+  assert.deepEqual(lines.map(({ accountNumber, side, amountMinor }) => [accountNumber, side, amountMinor]), [
+    ["4535", "debit", 15300], ["2614", "credit", 3825], ["2645", "debit", 3825], ["1940", "credit", 15300],
+  ]);
+  assert.throws(() => euServiceTemplateLines("0,00", "4535", "1940"));
+});
 
 test("manual journal lines preserve exact öre amounts and balance", () => {
   const result = parseManualJournalLines([

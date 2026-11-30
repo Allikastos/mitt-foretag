@@ -10,6 +10,12 @@ Databasen validerar aktivt företag, öppen period, bokföringsbehörighet, bank
 
 I den isolerade lokala stacken verifierades förifyllning för uttag och insättning i Hub-vyn. Avbrott lämnade insättningen orörd och skapade inget utkast. Uttaget sparades, granskades och bokfördes via de lokala RPC:erna. Hub-vyn visade länken tillbaka till rätt bankrad, och matchningen registrerades först vid den uttryckliga matchningsåtgärden. Ett andra prov verifierade underlagslänken. Omförsök återanvände utkastet och sparförsök för ett annat företag respektive en redan matchad rad avvisades. Typkontroll, riktad lint och 12 riktade projekttester passerade.
 
+## Konteringsmall för EU-tjänster och rader bakom momsbelopp
+
+**EU-tjänst 25 %** i det manuella konteringsbordet låter användaren välja underlag, ange fakturabelopp och välja kostnads- och betalkonto. Mallen fyller fyra redigerbara konteringsrader för en fullt betald tjänst med full avdragsrätt. Sparandet använder befintlig servervalidering, underlagskoppling och granskningskö. **Visa rader** i ruta 21, 30 och 48 visar bidrag per konteringsrad före avrundning och länkar till verifikationen. Samma rader summeras i respektive ruta.
+
+I den isolerade lokala Hubben bokfördes en syntetisk Workspace-faktura på 153 kr som **A5** efter sparande och godkännande i gränssnittet. Underlagslänken fanns på A5. Dagsurvalet visade A5 i alla tre rutorna med 153,00 kr i ruta 21 och 38,25 kr vardera i ruta 30 och 48. Den lokalt simulerade Preview-vyn visade mallen endast vid separat EU-godkännande. Produktionssimuleringen dolde mallen även med godkännande. Typkontroll, riktad lint och 20 projekttester passerade.
+
 ## Första räkenskapsår och momsperiod
 
 Altura Novas bekräftade uppgifter är enskild firma, bokslutsmetoden, SEK, första räkenskapsår **5 april–31 december 2026**, årsvis moms och första momsdag **6 april 2026**. Grundinställningen tar nu emot räkenskapsårets start- och slutdatum samt ett uttryckligt momsperiodval. Det första året kan börja efter 1 januari och slutar 31 december. Första perioden slutar vid månadsskiftet i startmånaden. Det ordinarie räkenskapsåret börjar fortsatt i januari. [Migration](../supabase/migrations/20261130124518_flexible_first_accounting_year.sql)

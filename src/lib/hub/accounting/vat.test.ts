@@ -95,6 +95,8 @@ test("VAT report includes a fully deductible EU service with zero net VAT", () =
   assert.equal(report.inputVatMinor, 38_25);
   assert.equal(report.payableMinor, 0);
   assert.deepEqual(report.boxes, { box05: 0, box10: 0, box21: 153, box30: 38, box48: 38, box49: 0 });
+  assert.deepEqual(Object.values(report.rowsByBox).map(rows => rows.map(row => [row.entry.id, row.amountMinor])),
+    [[["workspace", 15300]], [["workspace", 3825]], [["workspace", 3825]]]);
 });
 
 test("VAT report keeps Swedish output VAT separate from EU output VAT", () => {
@@ -122,6 +124,7 @@ test("VAT report flags incomplete EU VAT, incorrect amounts and mixed classifica
     const report = buildVatReport({ entries: [workspaceEntry], lines: variant, period: workspacePeriod });
     assert.deepEqual(report.issues.map(({ entry }) => entry.id), ["workspace"]);
     assert.deepEqual(report.boxes, { box05: 0, box10: 0, box21: 0, box30: 0, box48: 0, box49: 0 });
+    assert.deepEqual(report.rowsByBox, { box21: [], box30: [], box48: [] });
   }
 });
 

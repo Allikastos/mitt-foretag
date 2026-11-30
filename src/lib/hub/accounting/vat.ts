@@ -21,6 +21,7 @@ export type VatReportEntry = {
 };
 
 export type VatReportLine = {
+  accountNumber?: string;
   entryId: string;
   debitMinor: number;
   creditMinor: number;
@@ -64,7 +65,7 @@ export function isVatClassification(value: string): value is VatClassification {
 
 export function roundVat25Minor(taxableBaseMinor: number) {
   const sign = Math.sign(taxableBaseMinor);
-  return sign * Math.round((Math.abs(taxableBaseMinor) * 25) / 100);
+  return sign * Math.round(Math.abs(taxableBaseMinor) / 4);
 }
 
 export function wholeKronorWithoutOres(minor: number) {
@@ -199,9 +200,19 @@ export function buildVatReport(params: {
   const taxableBaseMinor = supported.reduce((total, entry) => total + entry.taxableBaseMinor, 0);
   const inputBaseMinor = supported.reduce((total, entry) => total + entry.inputBaseMinor, 0);
   const outputVatMinor = supported.reduce((total, entry) => total + entry.outputVatMinor, 0);
-  const inputVatMinor = supported.reduce((total, entry) => total + entry.inputVatMinor, 0);
-  const euServiceBaseMinor = supported.reduce((total, entry) => total + (entry.euServiceBaseMinor ?? 0), 0);
-  const euServiceOutputVatMinor = supported.reduce((total, entry) => total + (entry.euServiceOutputVatMinor ?? 0), 0);
+  function rowsFor(box: "box21" | "box30" | "box48") {
+    const boxClassifications: readonly string[] = vatBoxMapping[box].classifications;
+    return supported.flatMap(({ entry }) => (linesByEntry.get(entry.id) ?? []).flatMap(line => {
+      const classification = line.vatClassification;
+      return classification && isVatClassification(classification) && boxClassifications.includes(classification)
+        ? [{ entry, accountNumber: line.accountNumber, amountMinor: amountFor(line, classification) }]
+        : [];
+    }));
+  }
+  const rowsByBox = { box21: rowsFor("box21"), box30: rowsFor("box30"), box48: rowsFor("box48") };
+  const inputVatMinor = rowsByBox.box48.reduce((total, row) => total + row.amountMinor, 0);
+  const euServiceBaseMinor = rowsByBox.box21.reduce((total, row) => total + row.amountMinor, 0);
+  const euServiceOutputVatMinor = rowsByBox.box30.reduce((total, row) => total + row.amountMinor, 0);
   const payableMinor = outputVatMinor - inputVatMinor;
   const box10 = wholeKronorWithoutOres(outputVatMinor - euServiceOutputVatMinor);
   const box30 = wholeKronorWithoutOres(euServiceOutputVatMinor);
@@ -217,6 +228,7 @@ export function buildVatReport(params: {
 
   return {
     entries: supported,
+    rowsByBox,
     issues,
     taxableBaseMinor,
     inputBaseMinor,

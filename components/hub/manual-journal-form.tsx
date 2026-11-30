@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { saveManualJournalDraftAction } from "@/app/hub/accounting-actions";
-import { parseManualJournalLines, summarizeManualAmounts, type ManualJournalInputLine } from "@/src/lib/hub/accounting/manual";
+import { euServiceTemplateLines, parseManualJournalLines, summarizeManualAmounts, type ManualJournalInputLine } from "@/src/lib/hub/accounting/manual";
 
-type Account = { account_number: string; name: string };
+type Account = { account_number: string; name: string; kind: string };
 const blank = (id: number) => ({ id, accountNumber: "", description: "", debitSek: "", creditSek: "", vatClassification: "" });
 const money = (minor: number) => (minor / 100).toLocaleString("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const field = "min-w-0 w-full rounded border border-stone-300 bg-white px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-blue-700";
@@ -21,6 +21,7 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showEuTemplate, setShowEuTemplate] = useState(false);
   const key = useRef(requestKey);
   const next = useRef(3);
   const focus = useRef<number | null>(null);
@@ -46,6 +47,28 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
     const id = next.current++;
     focus.current = id;
     setRows(previous => [...previous, blank(id)]);
+  }
+  function fillEuTemplate(form: HTMLFormElement | null) {
+    if (!form) return;
+    const values = new FormData(form);
+    const expense = values.get("eu_expense");
+    const payment = values.get("eu_payment");
+    const amount = values.get("eu_invoice_amount");
+    if (typeof amount !== "string" || typeof expense !== "string" || typeof payment !== "string" ||
+        !expense || !payment) {
+      setError("Ange fakturabelopp och välj kostnads- och betalkonto.");
+      return;
+    }
+    try {
+      const proposed = euServiceTemplateLines(amount, expense, payment);
+      if (proposed.some(line => !accounts.some(account => account.account_number === line.accountNumber))) {
+        throw new Error("Mallen kräver aktiva konton, inklusive momskontona 2614 och 2645.");
+      }
+      setRows(proposed.map(line => ({ ...line, id: next.current++, description: "" })));
+      setError("");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Kontrollera fakturabeloppet.");
+    }
   }
   function remove(index: number) {
     focus.current = rows[index + 1]?.id ?? rows[index - 1].id;
@@ -88,6 +111,28 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
         <label>Beskrivning<input name="description" defaultValue={bank ? bank.description?.trim() || "Banktransaktion" : undefined} maxLength={500} className={field} required/></label>
       </div>
       <datalist id={list}>{accounts.map(a => <option key={a.account_number} value={a.account_number} label={a.account_number + " · " + a.name}/>)}</datalist>
+      {allowEuServiceVat && !bank && (
+        <details onToggle={event => setShowEuTemplate(event.currentTarget.open)} className="rounded border p-3">
+          <summary className="cursor-pointer font-semibold">EU-tjänst 25 %</summary>
+          <p className="mt-2">För en fullt betald EU-tjänst med full avdragsrätt. Förslaget ersätter raderna i konteringsbordet.</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            <label>Fakturabelopp i SEK<input name="eu_invoice_amount" inputMode="decimal" className={field} /></label>
+            <label>Kostnadskonto
+              <select name="eu_expense" className={field} defaultValue={accounts.some(a => a.account_number === "4535" && a.kind === "expense") ? "4535" : ""}>
+                <option value="">Välj kostnadskonto</option>
+                {accounts.filter(a => a.kind === "expense").map(a => <option key={a.account_number} value={a.account_number}>{a.account_number} · {a.name}</option>)}
+              </select>
+            </label>
+            <label>Betalkonto
+              <select name="eu_payment" className={field} defaultValue={accounts.some(a => a.account_number === "1930") ? "1930" : ""}>
+                <option value="">Välj betalkonto</option>
+                {accounts.filter(a => ["1930", "1940"].includes(a.account_number)).map(a => <option key={a.account_number} value={a.account_number}>{a.account_number} · {a.name}</option>)}
+              </select>
+            </label>
+          </div>
+          <button type="button" className="mt-2 rounded border px-3 py-2" onClick={event => fillEuTemplate(event.currentTarget.form)}>Föreslå fyra rader</button>
+        </details>
+      )}
       <div>
         <div aria-hidden="true" className={`hidden border-y bg-stone-100 p-2 font-semibold ${grid}`}>
           {heading.map(title => <span key={title}>{title === "Åtgärd" ? "" : title}</span>)}
@@ -116,7 +161,7 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
         </div>)}
       </div>
       <button type="button" onClick={append} className="rounded border px-3 py-2">Lägg till rad</button>
-      {(isEuService || !!bank) && documents && (
+      {(isEuService || showEuTemplate || !!bank) && documents && (
         documents.length ? (
           <label className="block">
             Underlag (valfritt)

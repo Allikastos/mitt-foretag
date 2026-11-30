@@ -1,5 +1,5 @@
 import { parseSekToMinor } from "./presentation.ts";
-import { isVatClassification, type VatClassification } from "./vat.ts";
+import { isVatClassification, roundVat25Minor, type VatClassification } from "./vat.ts";
 
 export type ManualJournalInputLine = {
   accountNumber: string;
@@ -16,6 +16,22 @@ export type ManualJournalLine = {
   amountMinor: number;
   vatClassification: VatClassification;
 };
+
+export function euServiceTemplateLines(amountSek: string, expenseAccount: string, paymentAccount: string): ManualJournalInputLine[] {
+  const base = parseSekToMinor(amountSek);
+  const vat = roundVat25Minor(base);
+  if (!vat || !Number.isSafeInteger(base + vat)) throw new Error("Beloppet ger ingen giltig kontering.");
+  const line = (accountNumber: string, side: "debitSek" | "creditSek", minor: number, vatClassification: VatClassification) => ({
+    accountNumber, debitSek: "", creditSek: "",
+    [side]: `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, "0")}`, vatClassification,
+  });
+  return [
+    line(expenseAccount, "debitSek", base, "eu_service_25_base"),
+    line("2614", "creditSek", vat, "eu_service_25_output_vat"),
+    line("2645", "debitSek", vat, "eu_service_25_input_vat"),
+    line(paymentAccount, "creditSek", base, "none"),
+  ];
+}
 
 export function parseManualJournalLines(lines: ManualJournalInputLine[]) {
   const parsed: ManualJournalLine[] = [];

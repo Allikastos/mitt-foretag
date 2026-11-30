@@ -353,7 +353,7 @@ export async function getVatReport(requestedPeriod: VatReportPeriod) {
       .range(from, to)),
     fetchAll((from, to) => supabase
       .from("journal_lines")
-      .select("journal_entry_id, debit_minor, credit_minor, vat_classification")
+      .select("journal_entry_id, account_number, debit_minor, credit_minor, vat_classification")
       .eq("organization_id", organization.id)
       .order("created_at")
       .range(from, to)),
@@ -369,6 +369,7 @@ export async function getVatReport(requestedPeriod: VatReportPeriod) {
     })),
     lines: lines.map((row) => ({
       entryId: row.journal_entry_id,
+      accountNumber: row.account_number,
       debitMinor: row.debit_minor,
       creditMinor: row.credit_minor,
       vatClassification: row.vat_classification,
