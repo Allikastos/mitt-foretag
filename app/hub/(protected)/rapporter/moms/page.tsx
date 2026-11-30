@@ -21,10 +21,9 @@ export default async function VatReportPage({
 }: {
   searchParams: Promise<ReportDateFilters>;
 }) {
-  const { from, to } = await getReportPeriod(await searchParams);
-  const result = await getVatReport({ from, to });
+  const result = await getVatReport(await getReportPeriod(await searchParams));
 
-  if (!result.databaseReady || !result.report) {
+  if (!result.databaseReady) {
     return (
       <HubShell
         title="Momsunderlag"
@@ -40,7 +39,7 @@ export default async function VatReportPage({
     );
   }
 
-  const { report } = result;
+  const { report, period: { from, to } } = result;
   const hasIssues = result.configurationIssues.length > 0 || report.issues.length > 0;
   const payableLabel = report.payableMinor >= 0 ? "Beräknad moms att betala" : "Beräknad moms att få tillbaka";
 
@@ -61,6 +60,9 @@ export default async function VatReportPage({
         <label>Till <input name="to" type="date" defaultValue={to} className="ml-2 rounded border p-2" /></label>
         <button className="rounded bg-[var(--hub-panel)] px-4 text-white">Visa</button>
       </form>
+      {result.settings?.vat_first_day && (
+        <p className="text-sm text-[var(--hub-muted)]">Första momsdag {result.settings.vat_first_day}</p>
+      )}
 
       <HubCard className={hasIssues ? "border border-amber-300 bg-amber-50" : "border border-slate-200"}>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--hub-accent-strong)]">Kontroll före deklaration</p>

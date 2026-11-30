@@ -4,7 +4,7 @@ import { hasAccountingCapability } from "./hub/accounting/access.ts";
 import { hubFeatureFlags } from "./hub/feature-flags.ts";
 import { requireHubContext } from "./hub-server.ts";
 import { fetchAll, readJournalLines, readReports } from "./hub/accounting/journal-queries.ts";
-import { isReportDate, reportPeriod, type ReportDateFilters } from "./hub/accounting/report-period.ts";
+import { isReportDate, reportPeriod, vatReportPeriod, type ReportDateFilters } from "./hub/accounting/report-period.ts";
 import type { ReportPeriod } from "./hub/accounting/reports.ts";
 import { buildVatReport, type VatReportPeriod } from "./hub/accounting/vat.ts";
 import type { Database } from "./supabase.ts";
@@ -310,18 +310,27 @@ export async function getAccountingReports(period: ReportPeriod) {
   return readReports(supabase, organization.id, period);
 }
 
-export async function getVatReport(period: VatReportPeriod) {
+export async function getVatReport(requestedPeriod: VatReportPeriod) {
   const { supabase, organization, membership } = await requireHubContext();
   if (!hasAccountingCapability(membership.role, "view")) {
     throw new Error("Du saknar behörighet att läsa momsunderlaget.");
   }
 
-  const [settingsResult, entries] = await Promise.all([
-    supabase
-      .from("company_accounting_settings")
-      .select("vat_registered, vat_period, vat_reporting_configured_at")
-      .eq("organization_id", organization.id)
-      .maybeSingle(),
+  const settingsResult = await supabase.from("company_accounting_settings")
+    .select("vat_registered, vat_period, vat_reporting_configured_at, vat_first_day")
+    .eq("organization_id", organization.id)
+    .maybeSingle();
+
+  if (settingsResult.error) {
+    if (isMissingAccountingSchema([settingsResult.error])) {
+      return { organization, databaseReady: false as const };
+    }
+    throw settingsResult.error;
+  }
+
+  const settings = settingsResult.data;
+  const period = vatReportPeriod(requestedPeriod, settings?.vat_first_day);
+  const [entries, lines] = await Promise.all([
     fetchAll((from, to) => supabase
       .from("journal_entries")
       .select("id, posted_on, journal_series, journal_number, description")
@@ -331,21 +340,13 @@ export async function getVatReport(period: VatReportPeriod) {
       .order("posted_on")
       .order("journal_number")
       .range(from, to)),
+    fetchAll((from, to) => supabase
+      .from("journal_lines")
+      .select("journal_entry_id, debit_minor, credit_minor, vat_classification")
+      .eq("organization_id", organization.id)
+      .order("created_at")
+      .range(from, to)),
   ]);
-
-  if (settingsResult.error) {
-    if (isMissingAccountingSchema([settingsResult.error])) {
-      return { organization, databaseReady: false as const, settings: null, report: null, configurationIssues: [] as string[] };
-    }
-    throw settingsResult.error;
-  }
-
-  const lines = await fetchAll((from, to) => supabase
-    .from("journal_lines")
-    .select("journal_entry_id, debit_minor, credit_minor, vat_classification")
-    .eq("organization_id", organization.id)
-    .order("created_at")
-    .range(from, to));
 
   const report = buildVatReport({
     entries: entries.map((row) => ({
@@ -364,7 +365,6 @@ export async function getVatReport(period: VatReportPeriod) {
     period,
   });
 
-  const settings = settingsResult.data;
   const configurationIssues = [
     !settings ? "Bokföringsinställningar saknas." : false,
     settings && !settings.vat_reporting_configured_at
@@ -376,5 +376,5 @@ export async function getVatReport(period: VatReportPeriod) {
     !settings?.vat_period ? "Momsperiod saknas." : false,
   ].filter((issue): issue is string => Boolean(issue));
 
-  return { organization, databaseReady: true as const, settings, report, configurationIssues };
+  return { organization, databaseReady: true as const, settings, period, report, configurationIssues };
 }

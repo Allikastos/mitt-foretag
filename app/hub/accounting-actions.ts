@@ -16,11 +16,15 @@ import {
 } from "@/src/lib/hub/accounting/manual";
 import { hubFeatureFlags } from "@/src/lib/hub/feature-flags";
 import { normalizeIdempotencyKey } from "@/src/lib/hub/idempotency";
+import { isReportDate } from "@/src/lib/hub/accounting/report-period";
 import {
   assertFormOrganization,
   parseOrganizationId,
 } from "@/src/lib/hub/active-organization";
 import { logHubActivity, requireHubContext } from "@/src/lib/hub-server";
+import { allowsManualEuServiceVat } from "@/src/lib/hub/runtime-environment";
+
+const euEnvironmentError = "Momsklassning för EU-tjänster är tillgänglig i lokal miljö och verifierad staging-Preview.";
 
 function requireAccountingRuntime() {
   if (!hubFeatureFlags.accounting || !hubFeatureFlags.safeMutations) {
@@ -43,6 +47,24 @@ function requireCurrentOrganization(formData: FormData, organizationId: string) 
   );
 
   assertFormOrganization(formOrganizationId, organizationId);
+}
+
+async function requireAllowedDraftPostingEnvironment(
+  supabase: Awaited<ReturnType<typeof requireHubContext>>["supabase"],
+  organizationId: string,
+  draftId: string,
+) {
+  if (allowsManualEuServiceVat(process.env)) return;
+
+  const { data, error } = await supabase.from("bookkeeping_drafts").select("lines_json")
+    .eq("organization_id", organizationId).eq("id", draftId).single();
+  if (error) throw new Error("Bokföringsutkastet kunde inte läsas.");
+  if (Array.isArray(data.lines_json) && data.lines_json.some((line) =>
+    line && typeof line === "object" && !Array.isArray(line) &&
+    typeof line.vatClassification === "string" && line.vatClassification.startsWith("eu_service_25_")
+  )) {
+    throw new Error(euEnvironmentError);
+  }
 }
 
 function parseEventType(value: FormDataEntryValue | null) {
@@ -112,16 +134,29 @@ export async function initializeAccountingMvpAction(formData: FormData) {
   requireCurrentOrganization(formData, organization.id);
   requireAccountingCapability(membership.role, "configure");
 
-  const fiscalYear = Number(requireString(formData.get("fiscal_year"), "Räkenskapsår"));
-
-  if (!Number.isInteger(fiscalYear) || fiscalYear < 2000 || fiscalYear > 2100) {
+  const startsOn = formData.get("fiscal_year_start");
+  const endsOn = formData.get("fiscal_year_end");
+  const vatPeriod = formData.get("vat_period");
+  const vatFirstDay = formData.get("vat_first_day");
+  if (!isReportDate(startsOn) || !isReportDate(endsOn) ||
+      startsOn < "2000-01-01" || endsOn > "2100-12-31" ||
+      endsOn !== `${startsOn.slice(0, 4)}-12-31`) {
     throw new Error("Räkenskapsåret är ogiltigt.");
+  }
+
+  if (vatPeriod !== "monthly" && vatPeriod !== "quarterly" && vatPeriod !== "yearly") {
+    throw new Error("Välj en giltig momsperiod.");
+  }
+  if (vatFirstDay && !isReportDate(vatFirstDay)) {
+    throw new Error("Första momsdag är ogiltig.");
   }
 
   const { data, error } = await supabase.rpc("initialize_accounting_mvp", {
     target_organization_id: organization.id,
-    target_fiscal_year_start: `${fiscalYear}-01-01`,
-    target_fiscal_year_end: `${fiscalYear}-12-31`,
+    target_fiscal_year_start: startsOn,
+    target_fiscal_year_end: endsOn,
+    target_vat_period: vatPeriod,
+    target_vat_first_day: vatFirstDay || null,
   });
 
   if (error || !data) {
@@ -134,7 +169,7 @@ export async function initializeAccountingMvpAction(formData: FormData) {
     action: "accounting_initialized",
     entityType: "fiscal_year",
     entityId: data,
-    description: `Bokföringsgrunden för ${fiscalYear} skapades.`,
+    description: `Bokföringsgrunden för ${startsOn}–${endsOn} skapades.`,
   });
   revalidatePath("/hub/bokforing");
 }
@@ -217,9 +252,9 @@ export async function saveManualJournalDraftAction(formData: FormData) {
 
   const description = requireString(formData.get("description"), "Beskrivning");
   const manual = parseManualLines(formData.get("lines_json"));
-  if (process.env.NEXT_PUBLIC_HUB_DATA_ENVIRONMENT !== "local" &&
+  if (!allowsManualEuServiceVat(process.env) &&
       manual.lines.some((line) => line.vatClassification.startsWith("eu_service_25_"))) {
-    return { error: "Momsklassning för EU-tjänster är tillgänglig i den lokala piloten." };
+    return { error: euEnvironmentError };
   }
   const selectedDocument = formData.get("document_id");
   const documentId = typeof selectedDocument === "string" ? parseOrganizationId(selectedDocument) : null;
@@ -302,6 +337,7 @@ export async function postBookkeepingDraftAction(formData: FormData) {
   requireCurrentOrganization(formData, organization.id);
   requireAccountingCapability(membership.role, "post_journal");
   const draftId = requireString(formData.get("draft_id"), "Utkast");
+  await requireAllowedDraftPostingEnvironment(supabase, organization.id, draftId);
   const { data, error } = await supabase.rpc("post_bookkeeping_draft", {
     target_organization_id: organization.id,
     target_draft_id: draftId,
@@ -332,9 +368,11 @@ export async function postManualBookkeepingDraftDirectAction(formData: FormData)
   requireCurrentOrganization(formData, organization.id);
   if (membership.role !== "owner") throw new Error("Direktbokföring kräver ägarroll.");
 
+  const draftId = requireString(formData.get("draft_id"), "Utkast");
+  await requireAllowedDraftPostingEnvironment(supabase, organization.id, draftId);
   const { data, error } = await supabase.rpc("post_manual_bookkeeping_draft_direct", {
     target_organization_id: organization.id,
-    target_draft_id: requireString(formData.get("draft_id"), "Utkast"),
+    target_draft_id: draftId,
   });
 
   if (error || !data) {

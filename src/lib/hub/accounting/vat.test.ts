@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildVatReport, wholeKronorWithoutOres } from "./vat.ts";
+import { vatReportPeriod } from "./report-period.ts";
 
 const entries = [
   { id: "sale", postedOn: "2026-01-31", series: "A", number: 1, description: "Försäljning" },
@@ -29,6 +30,16 @@ const lines = [
   { entryId: "boundary", debitMinor: 0, creditMinor: 25_00, vatClassification: "domestic_sales_25_vat" },
   { entryId: "unknown", debitMinor: 125_00, creditMinor: 0, vatClassification: null },
 ];
+
+test("first VAT day excludes preceding entries even for an explicit earlier report start", () => {
+  const requested = { from: "2026-01-01", to: "2026-02-28" };
+  assert.deepEqual(vatReportPeriod(requested, null), requested);
+  const period = vatReportPeriod(requested, "2026-02-01");
+  assert.deepEqual(period, { from: "2026-02-01", to: requested.to });
+  const report = buildVatReport({ entries: entries.slice(0, 2), lines, period });
+  assert.equal(report.outputVatMinor, 0);
+  assert.equal(report.inputVatMinor, 20_00);
+});
 
 test("VAT report totals only explicit posted classifications and handles a correction", () => {
   const report = buildVatReport({

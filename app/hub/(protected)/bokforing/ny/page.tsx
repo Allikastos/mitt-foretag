@@ -4,6 +4,7 @@ import { ManualJournalForm } from "@/components/hub/manual-journal-form";
 import { fetchAll, readActiveAccounts } from "@/src/lib/hub/accounting/journal-queries";
 import { getAccountingOverview } from "@/src/lib/hub-accounting-server";
 import { hubFeatureFlags } from "@/src/lib/hub/feature-flags";
+import { allowsManualEuServiceVat } from "@/src/lib/hub/runtime-environment";
 import { requireHubContext } from "@/src/lib/hub-server";
 
 export default async function NewJournalPage() {
@@ -11,7 +12,7 @@ export default async function NewJournalPage() {
   const overview = await getAccountingOverview();
   const enabled = overview.runtimeEnabled && overview.databaseReady && overview.settings?.accounting_enabled;
   const canCreate = enabled && overview.permissions.canCreateDraft;
-  const allowEuServiceVat = overview.settings?.eu_service_vat_approved === true && process.env.NEXT_PUBLIC_HUB_DATA_ENVIRONMENT === "local";
+  const allowEuServiceVat = overview.settings?.eu_service_vat_approved === true && allowsManualEuServiceVat(process.env);
   const allowDocumentSelection = allowEuServiceVat && hubFeatureFlags.documentProcessing;
   const [accounts, documents, linkedSources] = await Promise.all([
     canCreate ? readActiveAccounts(supabase, organization.id) : [],

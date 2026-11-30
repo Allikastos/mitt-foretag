@@ -448,6 +448,7 @@ export type CompanyAccountingSettingsRow = {
   vat_registered: boolean;
   vat_period: "monthly" | "quarterly" | "yearly";
   vat_reporting_configured_at: string | null;
+  vat_first_day: string | null;
   fiscal_year_start_month: number;
   accounting_enabled: boolean;
   period_lock_approved: boolean;
@@ -982,6 +983,7 @@ export type Database = {
           vat_registered?: boolean;
           vat_period?: "monthly" | "quarterly" | "yearly";
           vat_reporting_configured_at?: string | null;
+          vat_first_day?: string | null;
           fiscal_year_start_month?: number;
           accounting_enabled?: boolean;
           period_lock_approved?: boolean;
@@ -1299,6 +1301,8 @@ export type Database = {
           target_organization_id: string;
           target_fiscal_year_start: string;
           target_fiscal_year_end: string;
+          target_vat_period?: CompanyAccountingSettingsRow["vat_period"];
+          target_vat_first_day?: string | null;
         };
         Returns: string;
       };

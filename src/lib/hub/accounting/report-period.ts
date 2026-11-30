@@ -17,3 +17,10 @@ export function reportPeriod(
     to: isReportDate(input.to) ? input.to : fiscalYear?.ends_on ?? today,
   };
 }
+
+export function vatReportPeriod(period: { from: string; to: string }, firstVatDay?: string | null) {
+  return {
+    from: firstVatDay && firstVatDay > period.from ? firstVatDay : period.from,
+    to: period.to,
+  };
+}

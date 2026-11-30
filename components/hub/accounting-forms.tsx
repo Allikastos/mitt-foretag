@@ -19,20 +19,30 @@ export function AccountingSetupForm({
   return (
     <form action={initializeAccountingMvpAction} className="mt-5 space-y-4">
       <input type="hidden" name="organization_id" value={organizationId} />
-      <Field label="Första räkenskapsår">
-        <input
-          type="number"
-          name="fiscal_year"
-          min="2000"
-          max="2100"
-          defaultValue={fiscalYear}
-          className={inputClassName}
-          required
-        />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Räkenskapsåret börjar">
+          <input type="date" name="fiscal_year_start" defaultValue={`${fiscalYear}-01-01`}
+            className={inputClassName} required />
+        </Field>
+        <Field label="Räkenskapsåret slutar">
+          <input type="date" name="fiscal_year_end" defaultValue={`${fiscalYear}-12-31`}
+            className={inputClassName} required />
+        </Field>
+      </div>
+      <Field label="Momsperiod">
+        <select name="vat_period" defaultValue="" className={inputClassName} required>
+          <option value="" disabled>Välj momsperiod</option>
+          <option value="monthly">Månadsvis</option>
+          <option value="quarterly">Kvartalsvis</option>
+          <option value="yearly">Årsvis</option>
+        </select>
+      </Field>
+      <Field label="Första momsdag">
+        <input type="date" name="vat_first_day" className={inputClassName} />
       </Field>
       <p className="text-xs leading-5 text-[var(--hub-muted)]">
-        Skapar ett kalenderår med tolv öppna perioder och en begränsad
-        startkontoplan. Kontona måste granskas innan skarp användning.
+        Första räkenskapsåret kan börja mitt i året och slutar den 31 december.
+        Välj företagets registrerade momsperiod. Första momsdag är valfri och styr momsunderlagets tidigaste datum.
       </p>
       <SubmitButton>Skapa bokföringsgrund</SubmitButton>
     </form>

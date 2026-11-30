@@ -1,6 +1,20 @@
 # Implementeringsstatus: Hub-omstrukturering
 
-Senast uppdaterad 2026-11-29
+Senast uppdaterad 2026-11-30
+
+## Första räkenskapsår och momsperiod
+
+Altura Novas bekräftade uppgifter är enskild firma, bokslutsmetoden, SEK, första räkenskapsår **5 april–31 december 2026**, årsvis moms och första momsdag **6 april 2026**. Grundinställningen tar nu emot räkenskapsårets start- och slutdatum samt ett uttryckligt momsperiodval. Det första året kan börja efter 1 januari och slutar 31 december. Första perioden slutar vid månadsskiftet i startmånaden. Det ordinarie räkenskapsåret börjar fortsatt i januari. [Migration](../supabase/migrations/20261130124518_flexible_first_accounting_year.sql)
+
+I den isolerade syntetiska stacken `altura_fiscal_setup_617_local` sparade Hub-formuläret 5 april–31 december 2026 med årsvis moms och nio perioder. Första momsdag sparas separat i `company_accounting_settings.vat_first_day`. Värdet är valfritt och befintliga rader får inget datum automatiskt. Första uttryckliga värdet bevaras vid omförsök. [Migration för första momsdag](../supabase/migrations/20261130125358_first_vat_day.sql)
+
+Samma syntetiska företag fick första momsdag 6 april 2026. Huvudboken öppnades från 5 april och visade den syntetiska posten med 25 kr ingående moms på 2641. Momsunderlaget öppnades från 6 april. Även länken från huvudboken med 5 april som begärt startdatum gav momsunderlag från 6 april. Aprilposten uteslöts. Workspace-köpet på 153 kr i samma företag gav 153,00 kr i ruta 21 och 38,25 kr i ruta 30 och 48 före avrundning. Företag utan första momsdag använder fortsatt rapportens ordinarie datumurval. Jämförelseföretagets inställningsrad var identisk efter provet.
+
+### EU-krav i aktuell kod
+
+Manuella EU-utkast kan registreras lokalt och i en verifierad Preview med datamiljön `test` och Supabase-URL för `jtposcdefsmromnouald`. Formuläret kräver också aktiv bokföring och det separata företagsgodkännandet `eu_service_vat_approved`; underlagsval kräver dokumentflaggan. Hubben spärrar sparande och bokföring av EU-utkast i produktion. Databasen kontrollerar plattformsgodkännandet vid sparande och när verifikationsrader skapas. [Miljövillkoret](../src/lib/hub/runtime-environment.ts) · [Serveråtgärderna](../app/hub/accounting-actions.ts) · [Databasspärren](../supabase/migrations/20261129023730_enforce_pilot_write_permissions.sql)
+
+I lokala Hub-processer med simulerade Preview- och produktionsvärden gick Supabase-anropen till samma lokala stack. Preview visade EU-val med godkännande och dolde dem utan godkännande. Produktionsvyn dolde valen även för det godkända företaget. Databasprovet nekade Workspace-utkastet utan godkännande och bokföringen efter återkallelse. Efter nytt godkännande gick samma Workspace-utkast att bokföra. Tio pgTAP-kontroller, 25 riktade projekttester, typkontroll och riktad lint passerade. Ingen extern staging- eller produktionsmiljö ändrades.
 
 ## Migrationskompatibilitet med Supabase-staging
 
@@ -160,7 +174,7 @@ npm run start -- --hostname 127.0.0.1 --port 57430
 | Testföretagets verifikation | Huvudbok i SEK | Underlag och moms före avrundning |
 | --- | --- | --- |
 | A1, svenskt inköp 28 november | Debet 5460 100,00 och 2641 25,00. Kredit 1930 125,00. | Syntetiskt kvitto laddades upp, granskades och blev ett utkast via Hubben. Länkarna fungerade i båda riktningarna och den signerade länken återgav originalfilens innehåll. Dagsurvalet gav 25,00 i ruta 48 och −25,00 i ruta 49. |
-| A2, EU-tjänst motsvarande pilotens A6, 2 november | Debet 4535 153,00 och 2645 38,25. Kredit 2614 38,25 och 1930 153,00. | Efter första köpet visade Hubben 153,00 i ruta 21, 38,25 vardera i ruta 30 och 48 samt 0,00 i ruta 49. Manuell registrering saknar underlagskoppling och A2 visade ingen kvittolänk. |
+| A2, EU-tjänst motsvarande pilotens A6, 2 november | Debet 4535 153,00 och 2645 38,25. Kredit 2614 38,25 och 1930 153,00. | Efter första köpet visade Hubben 153,00 i ruta 21, 38,25 vardera i ruta 30 och 48 samt 0,00 i ruta 49. Provet kördes före införandet av underlagskopplingen för manuella EU-utkast, så A2 visade ingen kvittolänk. |
 | A3, ytterligare ett giltigt EU-utkast | Samma datum, belopp, beskrivning och rader som A2. | Två samtidiga postningsanrop och ett senare omförsök för A2:s utkast återgav samma verifikations-ID. Exakt en verifikation fanns för händelsen. Det andra utkastet fick eget ID och A3. Dagsurvalet efter båda köpen gav 306,00 / 76,50 / 76,50 / 0,00 i ruta 21 / 30 / 48 / 49. |
 
 EU-kontona 4535, 2614 och 2645 lades till bara i testföretagets kontoplan. Huvudbokens bankkonto visade krediter på sammanlagt 431,00 kr och länkar till precis dessa tre verifikationer. Integrationsprovet kontrollerade även nummerserie per år, samtidiga separata nummer, aktiva konton, balansering och skrivskydd för bokförda poster.
@@ -174,8 +188,8 @@ Det finns inget ordinarie flöde för upplåsning eller för att flytta ett obok
 ### Kvar före skarp aktivering
 
 - **Styrd utrullning.** Databasen kräver nu uttryckligt pilotgodkännande före första aktivering. Utse operatör och fastställ besluts- och återkallelserutinen för den skarpa miljön. Företagsåterkallelse i provet krävde administrativ databasåtkomst. Personliga direktbokföringsrätter administreras separat.
-- **Produktionslik verifiering.** Produktionsbygget kördes med lokal datamiljö. Periodlås och manuell EU-inmatning är lokalt avgränsade i Hubben. Lokal återställning är verifierad. Drift-, återställnings- och felhanteringsflöden för den avsedda skarpa miljön återstår att godkänna. Den nuvarande återföringen täcker bara manuella original utan moms.
-- **Redovisnings- och verksamhetsbeslut.** Bekräfta behörighetsmatris, rättelser, första räkenskapsårets gränser och sena poster. Grundinställningen skapar kalenderår och använder kvartalsmoms som startvärde. Altura Nova har uppgett årsmoms. Den manuella EU-konteringens belopp är lokalt verifierade, men EU-stöd ligger utanför pilotförslaget och saknar godkänd underlagsrutin och extern redovisningsgranskning. Redovisningsmässig och juridisk bedömning av kundlöftena återstår.
+- **Produktionslik verifiering.** Produktionsbygget kördes med lokal datamiljö. Periodlåsning är lokal. Manuell EU-inmatning har dessutom en spärr för verifierad Preview som provats med lokal simulering. Lokal återställning är verifierad. Drift-, återställnings- och felhanteringsflöden för den avsedda skarpa miljön återstår att godkänna. Den nuvarande återföringen täcker bara manuella original utan moms.
+- **Redovisnings- och verksamhetsbeslut.** Bekräfta behörighetsmatris, rättelser och hanteringen av sena poster. Det bekräftade räkenskapsåret och årsvis moms går att registrera. Första momsdag behöver hanteras separat från räkenskapsdatumet. Den manuella EU-konteringens belopp och tekniska underlagskoppling är lokalt verifierade. Skarp EU-användning ligger utanför pilotförslaget och kräver en godkänd underlagsrutin och extern redovisningsgranskning. Redovisningsmässig och juridisk bedömning av kundlöftena återstår.
 
 ## Pilot för direktbokföring 2026-11-28
 
@@ -183,7 +197,7 @@ Det finns inget ordinarie flöde för upplåsning eller för att flytta ett obok
 - Piloten gäller aktiverad bokföring för enskild firma med kontantmetoden och SEK. Ägaren sparar först ett eget manuellt utkast och väljer sedan Bokför direkt i serie A i arbetskön. Det befintliga valet att godkänna och sedan bokföra finns kvar för utkast som ska granskas.
 - Båda vägarna använder samma bokföringstransaktion med periodspärrar, balansering, kontovalidering och nummerserie. Direktbokföring loggar utföraren och lämnar godkännarfälten tomma. Granskad bokföring sparar den faktiska godkännaren. Piloten är avgränsad till den lokala testmiljön.
 - **Kontroller.** Lokal API-integration passerade med samtidiga omförsök, återkallelse under aktiv session, rollbyte, företags- och utkastgränser, periodspärr, konto och båda revisionsspåren. Bokföringens 20 riktade pgTAP-kontroller, 145 projekttester, typkontroll, lint och Webpack-produktionsbygge passerade. Supabase Advisors rapporterade RLS-varningar för befintliga tabeller.
-- **Öppen produktfråga.** EU-köpta tjänster med omvänd betalningsskyldighet, inklusive Google Workspace-fakturor med 0 % moms på fakturan, stöds inte i pilotens regelmotor eller momsunderlag. De får inte klassas som vanliga momsfria inköp eller vanliga svenska inköp med 25 % moms. Om Hubben ska användas för Altura Novas fullständiga bokföring för 2026 krävs separat beslut om begränsat stöd för EU-köpta tjänster och extern redovisningsgranskning före verklig bokföring. Stöd byggs inte medan funktionsutvecklingen är pausad. Frågan lovar inte bredare EU-handel.
+- **Öppen produktfråga.** Den manuella lokala piloten har särskild kontering och momsunderlag för fullt betalda EU-tjänster med full avdragsrätt, inklusive Workspace-fallet. Skarp användning för Altura Novas bokföring 2026 kräver separat beslut och extern redovisningsgranskning. Klassificeringen för svenska inköp och vanliga momsfria inköp är olämplig för dessa fakturor.
 
 ## Isolering av testföretag 2026-11-28
 
@@ -595,9 +609,8 @@ kvar som tillval och är inte behörighetskontroller.
 
 ## Öppna verksamhetsfrågor
 
-- Både start- och slutdatum för det första skarpa räkenskapsåret behöver
-  fortfarande bekräftas.
-- Eventuella utlandsinköp.
+- Verifiera det registrerade värdet för första momsdag inför skarp rapportering.
+- Besluta om hanteringen av utlandsinköp i skarp pilot.
 
 Dessa uppgifter får inte antas inför verklig bokföring. De blockerar inte den
 genomförda navigations- och dokumentationsstädningen.
