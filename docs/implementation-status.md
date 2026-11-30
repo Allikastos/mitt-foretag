@@ -2,6 +2,12 @@
 
 Senast uppdaterad 2026-11-30
 
+## Verifikationsstatus, originalunderlag och återföring
+
+Verifikationsvyn visar **Bokförd** separat från originalperiodens status och samlar det länkade originalunderlaget vid verifikationens uppgifter. För en tillåten hel återföring föreslår vyn första giltiga datum enligt befintliga periodregler och visar de spegelvända konteringsraderna före sparandet. För övriga verifikationer visas orsaken till att återföring saknas. Rättelseutkastet sparas genom befintlig serveråtgärd och granskningskö.
+
+I den isolerade lokala Hubben visade den manuella, momsfria **A1** först öppen och sedan låst aprilperiod, med status **Bokförd** i båda lägen. Efter låset föreslogs 1 maj. Formuläret sparade ett utkast med valt datum 3 maj. Konton, radtexter, belopp, ordning och debet- och kreditsidor matchade förhandsvisningen. Originalet visade sedan länken till det befintliga utkastet. **A2** med EU-moms visade momsspärren och databasen avvisade återföringsförsöket. Den namngivna underlagslänken öppnade rätt dokument och hämtad originalfil matchade den uppladdade syntetiska filen. 20 riktade projekttester, typkontroll och riktad lint passerade.
+
 ## Återstår för perioden
 
 Bokföringsöversikten visar en skrivskyddad kontroll nära periodlåset. Det tillämpade periodvalet styr öppna utkast, momsrapportens avvikelser och status för konto 1930. Länkarna tar med urvalet. Momsrapporten tillämpar fortfarande företagets första momsdag. Bankkontrollen följer den lokala miljöspärren och kräver ett kontoutdrag som täcker exakt den valda perioden. För ett befintligt utdrag används samma matchningar, bekräftade återföringspar och differenser som i avstämningsvyn.

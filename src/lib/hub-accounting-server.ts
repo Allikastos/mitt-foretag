@@ -3,7 +3,7 @@ import "server-only";
 import { hasAccountingCapability } from "./hub/accounting/access.ts";
 import { hubFeatureFlags } from "./hub/feature-flags.ts";
 import { requireHubContext } from "./hub-server.ts";
-import { fetchAll, readJournalLines, readReports } from "./hub/accounting/journal-queries.ts";
+import { fetchAll, readActiveAccounts, readJournalLines, readReports } from "./hub/accounting/journal-queries.ts";
 import { isReportDate, reportPeriod, vatReportPeriod, type ReportDateFilters } from "./hub/accounting/report-period.ts";
 import type { ReportPeriod } from "./hub/accounting/reports.ts";
 import { buildVatReport, type VatReportPeriod } from "./hub/accounting/vat.ts";
@@ -221,6 +221,38 @@ export async function getOpenPeriodDrafts(period: ReportPeriod) {
     .range(from, to));
 }
 
+async function getCorrectionDate(supabase: Awaited<ReturnType<typeof requireHubContext>>["supabase"], organizationId: string, postedOn: string, accountNumbers: string[]) {
+  const [settings, years, periods, accounts] = await Promise.all([
+    supabase.from("company_accounting_settings")
+      .select("accounting_enabled, company_form, accounting_method, reporting_currency")
+      .eq("organization_id", organizationId).maybeSingle(),
+    fetchAll((from, to) => supabase.from("fiscal_years")
+      .select("id, starts_on, ends_on").eq("organization_id", organizationId)
+      .eq("status", "open").gte("ends_on", postedOn).order("id").range(from, to)),
+    fetchAll((from, to) => supabase.from("accounting_periods")
+      .select("fiscal_year_id, starts_on, ends_on").eq("organization_id", organizationId)
+      .eq("status", "open").gte("ends_on", postedOn).order("starts_on").order("id").range(from, to)),
+    readActiveAccounts(supabase, organizationId),
+  ]);
+  if (settings.error) throw settings.error;
+  if (!settings.data?.accounting_enabled) return { reason: "Bokföringen är avstängd för företaget." };
+  if (settings.data.company_form !== "sole_trader" || settings.data.accounting_method !== "cash_basis" || settings.data.reporting_currency !== "SEK") {
+    return { reason: "Företagets bokföringsinställningar stöds inte för manuella rättelser." };
+  }
+  const active = new Set(accounts.map((account) => account.account_number));
+  const unavailable = [...new Set(accountNumbers.filter((account) => !active.has(account)))];
+  if (unavailable.length) return { reason: `Följande konton saknas eller är inaktiva: ${unavailable.join(", ")}.` };
+
+  const yearsById = new Map(years.map((year) => [year.id, year]));
+  const dates = periods.flatMap((period) => {
+    const year = yearsById.get(period.fiscal_year_id);
+    if (!year) return [];
+    const start = [postedOn, period.starts_on, year.starts_on].sort().at(-1)!;
+    return start <= period.ends_on && start <= year.ends_on ? [start] : [];
+  }).sort();
+  return dates[0] ? { date: dates[0] } : { reason: "Det finns ingen öppen bokföringsperiod i ett öppet räkenskapsår från originaldatumet." };
+}
+
 export async function getJournalEntryDetail(journalEntryId: string) {
   const { supabase, organization, membership } = await requireHubContext();
   const entryResult = await supabase
@@ -234,7 +266,7 @@ export async function getJournalEntryDetail(journalEntryId: string) {
   if (!entryResult.data) return null;
 
   const entry = entryResult.data;
-  const [lines, linksResult, reversalEvents, sourceResult, bankEvent] = await Promise.all([
+  const [lines, linksResult, reversalEvents, sourceResult, eventResult, periodResult] = await Promise.all([
     readJournalLines(supabase, organization.id, entry.id),
     supabase.from("correction_links")
       .select("original_journal_entry_id, correction_journal_entry_id, reason")
@@ -250,18 +282,37 @@ export async function getJournalEntryDetail(journalEntryId: string) {
       ? supabase.from("source_documents").select("document_id")
         .eq("organization_id", organization.id).eq("id", entry.source_document_id).maybeSingle()
       : { data: null, error: null },
-    supabase.from("business_events").select("facts").eq("organization_id", organization.id)
+    supabase.from("business_events").select("event_type, facts").eq("organization_id", organization.id)
       .eq("id", entry.business_event_id).maybeSingle(),
+    supabase.from("accounting_periods").select("starts_on, ends_on, status")
+      .eq("organization_id", organization.id).eq("id", entry.accounting_period_id).maybeSingle(),
   ]);
   if (linksResult.error) throw linksResult.error;
   if (reversalEvents.error) throw reversalEvents.error;
   if (sourceResult.error) throw sourceResult.error;
+  if (eventResult.error) throw eventResult.error;
+  if (periodResult.error) throw periodResult.error;
 
   const links = linksResult.data ?? [];
+  const facts = eventResult.data?.facts;
+  const isReversal = links.some((link) => link.correction_journal_entry_id === entry.id)
+    || Boolean(facts && typeof facts === "object" && "reversesJournalEntryId" in facts);
+  let blockedReason: string | null = null;
+  if (isReversal) blockedReason = "Det här är redan en rättelseverifikation.";
+  else if (links.length) blockedReason = "Verifikationen har redan en bokförd rättelse.";
+  else if (reversalEvents.data) blockedReason = "En återföring har redan påbörjats. Öppna det befintliga rättelseutkastet om det visas.";
+  else if (entry.posting_rule_id !== "manual_journal_entry" || eventResult.data?.event_type !== "manual_journal_entry") {
+    blockedReason = "Hel återföring stöds bara för manuella verifikationer.";
+  } else if (lines.length < 2) blockedReason = "Verifikationen behöver minst två konteringsrader för att kunna återföras.";
+  else if (lines.some((line) => line.vat_classification !== "none" || line.vat_code_id)) {
+    blockedReason = "Alla rader måste vara klassade som Ingen moms och sakna momskod för att kunna återföras.";
+  } else if (!hubFeatureFlags.accounting || !hubFeatureFlags.safeMutations) blockedReason = "Bokföringsskrivningar är avstängda här.";
+  else if (!hasAccountingCapability(membership.role, "create_draft")) blockedReason = "Du saknar behörighet att skapa rättelseutkast.";
+
   const relatedIds = links.map((link) => link.original_journal_entry_id === entry.id
     ? link.correction_journal_entry_id
     : link.original_journal_entry_id);
-  const [relatedEntries, pendingDraft, sourceDocument] = await Promise.all([
+  const [relatedEntries, pendingDraft, sourceDocument, correction] = await Promise.all([
     relatedIds.length
       ? supabase.from("journal_entries").select("id, journal_series, journal_number")
         .eq("organization_id", organization.id).in("id", relatedIds)
@@ -272,16 +323,16 @@ export async function getJournalEntryDetail(journalEntryId: string) {
         .eq("business_event_id", reversalEvents.data.id).maybeSingle()
       : { data: null, error: null },
     sourceResult.data
-      ? supabase.from("documents").select("id")
+      ? supabase.from("documents").select("id, file_name")
         .eq("organization_id", organization.id).eq("id", sourceResult.data.document_id).maybeSingle()
       : { data: null, error: null },
+    blockedReason ? { reason: blockedReason }
+      : getCorrectionDate(supabase, organization.id, entry.posted_on, lines.map((line) => line.account_number)),
   ]);
   if (relatedEntries.error) throw relatedEntries.error;
   if (pendingDraft.error) throw pendingDraft.error;
   if (sourceDocument.error) throw sourceDocument.error;
 
-  if (bankEvent.error) throw bankEvent.error;
-  const facts = bankEvent.data?.facts;
   const bankSource = facts && typeof facts === "object" && !Array.isArray(facts) &&
     "bankTransactionId" in facts && "bankStatementId" in facts &&
     typeof facts.bankTransactionId === "string" && typeof facts.bankStatementId === "string"
@@ -293,7 +344,9 @@ export async function getJournalEntryDetail(journalEntryId: string) {
     entry,
     bankSource,
     lines,
-    documentId: sourceDocument.data?.id,
+    document: sourceDocument.data,
+    period: periodResult.data,
+    correction,
     corrections: links.map((link, index) => ({
       id: relatedIds[index],
       isOriginal: link.correction_journal_entry_id === entry.id,
@@ -301,11 +354,6 @@ export async function getJournalEntryDetail(journalEntryId: string) {
       entry: relatedEntries.data?.find((related) => related.id === relatedIds[index]),
     })),
     pendingCorrectionId: pendingDraft.data?.id,
-    canCreateCorrection: hubFeatureFlags.accounting && hubFeatureFlags.safeMutations
-      && hasAccountingCapability(membership.role, "create_draft")
-      && entry.posting_rule_id === "manual_journal_entry"
-      && lines.length >= 2 && lines.every((line) => line.vat_classification === "none" && !line.vat_code_id)
-      && !links.length && !reversalEvents.data,
   };
 }
 
