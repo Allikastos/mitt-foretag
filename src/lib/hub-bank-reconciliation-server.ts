@@ -5,6 +5,7 @@ import { requireHubContext } from "./hub-server.ts";
 import { hubFeatureFlags } from "./hub/feature-flags.ts";
 import { hasAccountingCapability } from "./hub/accounting/access.ts";
 import { fetchAll, readAccountTransactions, readReports } from "./hub/accounting/journal-queries.ts";
+import type { ReportPeriod } from "./hub/accounting/reports.ts";
 
 export const bankReconciliationPath = "/hub/rapporter/konto/1930/avstamning";
 
@@ -14,17 +15,31 @@ export function bankReconciliationEnabled() {
 }
 
 export async function getBankReconciliation(statementId?: string) {
-  if (!bankReconciliationEnabled()) notFound();
+  const result = await readBankReconciliation(statementId);
+  if (!result) notFound();
+  return result;
+}
+
+export function getPeriodBankReconciliation(period: ReportPeriod) {
+  return readBankReconciliation(undefined, period);
+}
+
+async function readBankReconciliation(statementId?: string, requestedPeriod?: ReportPeriod) {
+  if (!bankReconciliationEnabled()) return null;
   const { supabase, organization, membership } = await requireHubContext();
   const { data: account, error } = await supabase.from("accounting_accounts")
     .select("account_number").eq("organization_id", organization.id).eq("account_number", "1930").maybeSingle();
   if (error) throw error;
-  if (!account) notFound();
+  if (!account) return null;
 
-  const statements = await fetchAll((from, to) => supabase.from("bank_reconciliation_statements")
-    .select("id, starts_on, ends_on, opening_minor, closing_minor, difference_comment")
-    .eq("organization_id", organization.id).order("starts_on", { ascending: false }).range(from, to));
-  const statement = statements.find((row) => row.id === statementId);
+  const statements = await fetchAll((from, to) => {
+    const query = supabase.from("bank_reconciliation_statements")
+      .select("id, starts_on, ends_on, opening_minor, closing_minor, difference_comment")
+      .eq("organization_id", organization.id);
+    if (requestedPeriod) query.eq("starts_on", requestedPeriod.from).eq("ends_on", requestedPeriod.to);
+    return query.order("starts_on", { ascending: false }).order("id").range(from, to);
+  });
+  const statement = requestedPeriod ? statements[0] : statements.find((row) => row.id === statementId);
   if (statementId && !statement) notFound();
   const base = { statements, organizationId: organization.id, canEdit: hasAccountingCapability(membership.role, "create_draft") };
   if (!statement) return { ...base, detail: null };
@@ -62,8 +77,22 @@ export async function getBankReconciliation(statementId?: string) {
     ),
   )).flat();
   const ledger = report.ledger.find((row) => row.account.accountNumber === "1930");
+  const opening = ledger?.openingMinor ?? 0;
+  const closing = ledger?.closingMinor ?? 0;
+  const matchedBankIds = new Set(matches.map((match) => match.bank_transaction_id));
+  const matchedLedgerIds = new Set(matches.map((match) => match.journal_line_id));
+  const pairedLedgerIds = new Set(reversalPairs.flatMap((pair) => [pair.original_line_id, pair.reversal_line_id]));
+  const unmatchedBank = bankRows.filter((row) => !matchedBankIds.has(row.id));
+  const unmatchedLedger = ledgerRows.filter((row) => !matchedLedgerIds.has(row.id) && !pairedLedgerIds.has(row.id));
+  const movement = bankRows.reduce((total, row) => total + row.amount_minor, 0);
+  const bankRowDifference = statement.closing_minor - statement.opening_minor - movement;
   return {
     ...base,
-    detail: { statement, bankRows, ledgerRows, matches, reversalPairs, correctionLinks, opening: ledger?.openingMinor ?? 0, closing: ledger?.closingMinor ?? 0 },
+    detail: {
+      statement, bankRows, ledgerRows, matches, reversalPairs, correctionLinks,
+      opening, closing, unmatchedBank, unmatchedLedger, movement, bankRowDifference,
+      openingDifference: statement.opening_minor - opening,
+      closingDifference: statement.closing_minor - closing,
+    },
   };
 }

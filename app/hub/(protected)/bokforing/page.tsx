@@ -9,7 +9,8 @@ import {
   accountingStatusLabel,
   accountingStatusTone,
 } from "@/src/lib/hub/accounting";
-import { getAccountingOverview } from "@/src/lib/hub-accounting-server";
+import { getAccountingOverview, getOpenPeriodDrafts, getVatReport } from "@/src/lib/hub-accounting-server";
+import { bankReconciliationPath, getPeriodBankReconciliation } from "@/src/lib/hub-bank-reconciliation-server";
 
 const periodStatusLabels = { open: "Öppen", review: "Under granskning", locked: "Låst" };
 
@@ -55,10 +56,30 @@ function draftLines(value: unknown) {
   });
 }
 
-export default async function HubAccountingPage() {
+export default async function HubAccountingPage({ searchParams }: {
+  searchParams: Promise<{ period?: string | string[] }>;
+}) {
   const overview = await getAccountingOverview();
+  const { period: periodId } = await searchParams;
   const isConfigured = Boolean(overview.settings?.accounting_enabled);
-  const openPeriods = overview.periods.filter((period) => period.status === "open");
+  const explicitPeriod = overview.periods.find((period) => period.id === periodId);
+  const today = new Date().toISOString().slice(0, 10);
+  const selectedPeriod = explicitPeriod
+    ?? overview.periods.find((period) => period.starts_on <= today && today <= period.ends_on)
+    ?? overview.periods.find((period) => period.status === "open")
+    ?? overview.periods[0];
+  const dates = selectedPeriod && { from: selectedPeriod.starts_on, to: selectedPeriod.ends_on };
+  const [openDrafts, vat, bank] = dates
+    ? await Promise.all([
+      getOpenPeriodDrafts(dates),
+      overview.permissions.canView ? getVatReport(dates) : null,
+      getPeriodBankReconciliation(dates),
+    ])
+    : [[], null, null] as const;
+  const vatIssues = vat?.databaseReady ? vat.report.issues.length + vat.configurationIssues.length : null;
+  const bankDetail = bank?.detail;
+  const dateQuery = dates && new URLSearchParams(dates).toString();
+  const bankHref = `${bankReconciliationPath}?${dateQuery}${bankDetail ? `&statement=${bankDetail.statement.id}` : ""}`;
   const canLockPeriod =
     isConfigured &&
     overview.settings?.period_lock_approved &&
@@ -69,7 +90,9 @@ export default async function HubAccountingPage() {
     overview.databaseReady &&
     isConfigured &&
     overview.permissions.canCreateDraft;
-  const eventsById = new Map(overview.events.map((event) => [event.id, event]));
+  const drafts = explicitPeriod ? openDrafts : overview.drafts;
+  const events = explicitPeriod ? openDrafts.map((draft) => draft.business_events) : overview.events;
+  const eventsById = new Map(events.map((event) => [event.id, event]));
   const directPostingUserId = overview.directBookkeepingOwners.find(
     (owner) => owner.is_current_user && owner.enabled,
   )?.user_id;
@@ -146,25 +169,62 @@ export default async function HubAccountingPage() {
               ))}
             </tbody>
           </table>
-          {canLockPeriod && openPeriods.length > 0 ? (
-            <form action={lockAccountingPeriodAction} className="mt-4 flex flex-wrap items-center gap-4">
-              <input type="hidden" name="organization_id" value={overview.organization.id} />
-              <label className="flex flex-wrap items-center gap-2 text-sm">
-                Öppen period
-                <select name="period_id" defaultValue="" required className="rounded border p-2">
-                  <option value="" disabled>Välj period</option>
-                  {openPeriods.map((period) => (
-                    <option key={period.id} value={period.id}>{period.starts_on}–{period.ends_on}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="confirm_lock" value="yes" required />
-                Jag bekräftar att perioden spärras för bokföring.
-              </label>
-              <SubmitButton pendingLabel="Låser perioden…">Lås period</SubmitButton>
-            </form>
-          ) : null}
+          {selectedPeriod && (
+            <section aria-labelledby="period-checklist" className="mt-5 space-y-4 border-t pt-4">
+              <h3 id="period-checklist" className="font-semibold">Återstår för perioden</h3>
+              <p className="text-sm">Vald period <strong>{selectedPeriod.starts_on}–{selectedPeriod.ends_on}</strong> · {periodStatusLabels[selectedPeriod.status]}</p>
+              <form action="/hub/bokforing" className="flex flex-wrap items-center gap-3 text-sm">
+                <label className="flex flex-wrap items-center gap-2">
+                  Välj period
+                  <select key={selectedPeriod.id} name="period" defaultValue={selectedPeriod.id} className="rounded border p-2">
+                    {overview.periods.map((period) => (
+                      <option key={period.id} value={period.id}>{period.starts_on}–{period.ends_on} · {periodStatusLabels[period.status]}</option>
+                    ))}
+                  </select>
+                </label>
+                <button className="rounded border px-3 py-2">Visa period</button>
+              </form>
+              <dl className="grid gap-3 text-sm sm:grid-cols-3">
+                <div className="rounded-xl bg-[var(--hub-card-soft)] p-3">
+                  <dt className="font-semibold">Öppna utkast</dt>
+                  <dd>{openDrafts.length === 0 ? "Inget återstår" : openDrafts.length === 1 ? "1 öppet utkast" : `${openDrafts.length} öppna utkast`}</dd>
+                  <dd><Link className="underline" href={`/hub/bokforing?period=${selectedPeriod.id}#period-drafts`}>Visa öppna utkast</Link></dd>
+                </div>
+                <div className="rounded-xl bg-[var(--hub-card-soft)] p-3">
+                  <dt className="font-semibold">Momsavvikelser</dt>
+                  <dd>{vatIssues === null ? "Kontrollen är inte tillgänglig här" : vatIssues === 0 ? "Inget återstår" : `${vatIssues} att kontrollera`}</dd>
+                  {vatIssues !== null && <dd><Link className="underline" href={`/hub/rapporter/moms?${dateQuery}`}>Visa momsunderlag</Link></dd>}
+                </div>
+                <div className="rounded-xl bg-[var(--hub-card-soft)] p-3">
+                  <dt className="font-semibold">Bankavstämning · 1930</dt>
+                  <dd>{!bank ? "Kontrollen är inte tillgänglig här"
+                    : !bankDetail ? "Kontoutdrag saknas"
+                    : bankDetail.unmatchedBank.length || bankDetail.unmatchedLedger.length
+                      || bankDetail.openingDifference || bankDetail.closingDifference || bankDetail.bankRowDifference
+                      ? "Avstämning återstår" : "Inget återstår"}</dd>
+                  {bank && <dd><Link className="underline" href={bankHref}>Visa bankavstämning</Link></dd>}
+                </div>
+              </dl>
+              {canLockPeriod && selectedPeriod.status === "open" && (
+                <div>
+                  {openDrafts.length > 0 && (
+                    <p id="period-lock-warning" className="rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                      Öppna utkast finns i perioden. Efter låsning går de inte att godkänna eller bokföra här.
+                    </p>
+                  )}
+                  <form action={lockAccountingPeriodAction} aria-describedby={openDrafts.length ? "period-lock-warning" : undefined} className="mt-3 flex flex-wrap items-center gap-4">
+                    <input type="hidden" name="organization_id" value={overview.organization.id} />
+                    <input type="hidden" name="period_id" value={selectedPeriod.id} />
+                    <label className="flex items-center gap-2 text-sm">
+                      <input key={selectedPeriod.id} type="checkbox" name="confirm_lock" value="yes" required />
+                      Jag bekräftar att {selectedPeriod.starts_on}–{selectedPeriod.ends_on} spärras för bokföring.
+                    </label>
+                    <SubmitButton pendingLabel="Låser perioden…">Lås period</SubmitButton>
+                  </form>
+                </div>
+              )}
+            </section>
+          )}
         </HubCard>
       ) : null}
 
@@ -233,12 +293,12 @@ export default async function HubAccountingPage() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--hub-accent-strong)]">Arbetskö</p>
-              <h2 className="mt-2 text-xl font-semibold text-[var(--hub-text)]">Konteringsutkast</h2>
+              <h2 id="period-drafts" className="mt-2 text-xl font-semibold text-[var(--hub-text)]">{explicitPeriod ? "Öppna konteringsutkast för perioden" : "Konteringsutkast"}</h2>
             </div>
-            <p className="text-sm text-[var(--hub-muted)]">Senaste {overview.drafts.length}</p>
+            <p className="text-sm text-[var(--hub-muted)]">{explicitPeriod ? drafts.length : `Senaste ${drafts.length}`}</p>
           </div>
           <div className="mt-5 space-y-3">
-            {overview.drafts.length ? overview.drafts.map((draft) => {
+            {drafts.length ? drafts.map((draft) => {
               const event = eventsById.get(draft.business_event_id);
               const lines = draftLines(draft.lines_json);
               return (
@@ -275,7 +335,8 @@ export default async function HubAccountingPage() {
                 </article>
               );
             }) : (
-              <EmptyState title="Inga utkast ännu" description="Förhandsvisa en händelse ovan. När databasen senare aktiveras kan behöriga användare spara den för granskning." />
+              explicitPeriod ? <p>Inga öppna utkast i perioden.</p>
+                : <EmptyState title="Inga utkast ännu" description="Förhandsvisa en händelse ovan. När databasen senare aktiveras kan behöriga användare spara den för granskning." />
             )}
           </div>
         </HubCard>

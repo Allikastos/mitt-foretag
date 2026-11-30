@@ -1084,7 +1084,13 @@ export type Database = {
           updated_at?: string;
         };
         Update: Partial<BookkeepingDraftRow>;
-        Relationships: [];
+        Relationships: [{
+          foreignKeyName: "bookkeeping_drafts_org_event_fk";
+          columns: ["organization_id", "business_event_id"];
+          isOneToOne: false;
+          referencedRelation: "business_events";
+          referencedColumns: ["organization_id", "id"];
+        }];
       };
       bank_reconciliation_reversal_pairs: {
         Row: {

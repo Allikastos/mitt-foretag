@@ -80,12 +80,11 @@ export default async function BankReconciliationPage({ searchParams }: {
 type Statement = NonNullable<Awaited<ReturnType<typeof getBankReconciliation>>["detail"]>;
 
 function StatementDetail({ detail, organizationId, canEdit }: { detail: Statement; organizationId: string; canEdit: boolean }) {
-  const { statement, bankRows, ledgerRows, matches, reversalPairs, correctionLinks, opening, closing } = detail;
-  const matchedBankIds = new Set(matches.map((match) => match.bank_transaction_id));
-  const matchedLedgerIds = new Set(matches.map((match) => match.journal_line_id));
-  const unmatchedBank = bankRows.filter((row) => !matchedBankIds.has(row.id));
-  const pairedLedgerIds = new Set(reversalPairs.flatMap((pair) => [pair.original_line_id, pair.reversal_line_id]));
-  const unmatchedLedger = ledgerRows.filter((row) => !matchedLedgerIds.has(row.id) && !pairedLedgerIds.has(row.id));
+  const {
+    statement, bankRows, ledgerRows, matches, reversalPairs, correctionLinks,
+    opening, closing, unmatchedBank, unmatchedLedger, movement, bankRowDifference,
+    openingDifference, closingDifference,
+  } = detail;
   const ledgerById = new Map(ledgerRows.map((row) => [row.id, row]));
   const candidatePairs = correctionLinks.flatMap((link) =>
     unmatchedLedger.filter((row) => row.journal_entry_id === link.original_journal_entry_id).flatMap((original) =>
@@ -98,8 +97,6 @@ function StatementDetail({ detail, organizationId, canEdit }: { detail: Statemen
     `${row.journal_entries.posted_on} · ${row.journal_entries.journal_series}${row.journal_entries.journal_number} · ${format(row.debit_minor - row.credit_minor)}`;
   const bankLabel = (row: Statement["bankRows"][number]) =>
     `${row.booked_on} · ${format(row.amount_minor)}${row.description ? ` · ${row.description}` : ""}`;
-  const movement = bankRows.reduce((total, row) => total + row.amount_minor, 0);
-  const bankRowDifference = statement.closing_minor - statement.opening_minor - movement;
 
   return <>
     <HubCard>
@@ -107,8 +104,8 @@ function StatementDetail({ detail, organizationId, canEdit }: { detail: Statemen
       <table className="mt-3 w-full text-left">
         <thead><tr><th scope="col">Saldo</th><th scope="col">Bank</th><th scope="col">Huvudbok</th><th scope="col">Differens (bank minus huvudbok)</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Ingående</th><td>{format(statement.opening_minor)}</td><td>{format(opening)}</td><td>{format(statement.opening_minor - opening)}</td></tr>
-          <tr><th scope="row">Utgående</th><td>{format(statement.closing_minor)}</td><td>{format(closing)}</td><td>{format(statement.closing_minor - closing)}</td></tr>
+          <tr><th scope="row">Ingående</th><td>{format(statement.opening_minor)}</td><td>{format(opening)}</td><td>{format(openingDifference)}</td></tr>
+          <tr><th scope="row">Utgående</th><td>{format(statement.closing_minor)}</td><td>{format(closing)}</td><td>{format(closingDifference)}</td></tr>
         </tbody>
       </table>
       <p className="mt-3">Summa inmatade bankrader {format(movement)}.</p>

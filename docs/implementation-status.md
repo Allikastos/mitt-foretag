@@ -2,6 +2,12 @@
 
 Senast uppdaterad 2026-11-30
 
+## Återstår för perioden
+
+Bokföringsöversikten visar en skrivskyddad kontroll nära periodlåset. Det tillämpade periodvalet styr öppna utkast, momsrapportens avvikelser och status för konto 1930. Länkarna tar med urvalet. Momsrapporten tillämpar fortfarande företagets första momsdag. Bankkontrollen följer den lokala miljöspärren och kräver ett kontoutdrag som täcker exakt den valda perioden. För ett befintligt utdrag används samma matchningar, bekräftade återföringspar och differenser som i avstämningsvyn.
+
+I den isolerade lokala Hubben visade aprilperioden ett utkast, en bokförd momsavvikelse och **Kontoutdrag saknas**. Länkarna öppnade samma period i respektive vy. Momsunderlaget började den 6 april enligt företagsinställningen. Majs godkända men obokförda utkast visades bara i maj. April visade **Avstämning återstår** efter att ett kontoutdrag med omatchad bokförd rad lades till. Juni visade **Inget återstår** för 1930 först när ett kontoutdrag utan differens fanns. Låsvarningen visades i april och den befintliga databaskontrollen tillät låset och avvisade därefter godkännande av aprilutkastet. 17 riktade projekttester, typkontroll och riktad lint passerade.
+
 ## Förbered kontering från bankrad
 
 I den lokala avstämningen för konto 1930 öppnar **Förbered kontering** det manuella konteringsbordet för en omatchad rad utan bokförd matchningskandidat. Bankdatum, banktext och 1930-raden förifylls. Uttag ligger i kredit och insättningar i debet. Användaren väljer motkonto, momsklassning och vid behov ett uppladdat underlag. Först vid sparande skapas utkastet.

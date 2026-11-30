@@ -208,6 +208,19 @@ export async function getAccountingOverview() {
   };
 }
 
+export async function getOpenPeriodDrafts(period: ReportPeriod) {
+  const { supabase, organization } = await requireHubContext();
+  return fetchAll((from, to) => supabase.from("bookkeeping_drafts")
+    .select("*, business_events!inner(id, happened_on, event_type, facts, amount_minor)")
+    .eq("organization_id", organization.id)
+    .in("status", ["incomplete", "needs_review", "ready_to_post"])
+    .gte("business_events.happened_on", period.from)
+    .lte("business_events.happened_on", period.to)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(from, to));
+}
+
 export async function getJournalEntryDetail(journalEntryId: string) {
   const { supabase, organization, membership } = await requireHubContext();
   const entryResult = await supabase
@@ -350,12 +363,16 @@ export async function getVatReport(requestedPeriod: VatReportPeriod) {
       .lte("posted_on", period.to)
       .order("posted_on")
       .order("journal_number")
+      .order("id")
       .range(from, to)),
     fetchAll((from, to) => supabase
       .from("journal_lines")
-      .select("journal_entry_id, account_number, debit_minor, credit_minor, vat_classification")
+      .select("journal_entry_id, account_number, debit_minor, credit_minor, vat_classification, journal_entries!inner()")
       .eq("organization_id", organization.id)
+      .gte("journal_entries.posted_on", period.from)
+      .lte("journal_entries.posted_on", period.to)
       .order("created_at")
+      .order("id")
       .range(from, to)),
   ]);
 
