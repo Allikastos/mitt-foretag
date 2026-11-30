@@ -269,7 +269,7 @@ export default async function HubAccountingPage() {
                       status={draft.status}
                       canApprove={isConfigured && overview.permissions.canApproveDraft}
                       canPost={isConfigured && overview.permissions.canPostJournal}
-                      canPostDirectly={event?.event_type === "manual_journal_entry" && !(event.facts && typeof event.facts === "object" && "reversesJournalEntryId" in event.facts) && draft.created_by === directPostingUserId}
+                      canPostDirectly={event?.event_type === "manual_journal_entry" && !(event.facts && typeof event.facts === "object" && ("reversesJournalEntryId" in event.facts || "bankTransactionId" in event.facts)) && draft.created_by === directPostingUserId}
                     />
                   </div>
                 </article>

@@ -142,9 +142,10 @@ function StatementDetail({ detail, organizationId, canEdit }: { detail: Statemen
         <ul className="space-y-3">
           {unmatchedBank.map((row) => {
             const candidates = unmatchedLedger.filter((line) => line.debit_minor - line.credit_minor === row.amount_minor);
-            return <li key={row.id} className="mt-2 border-t pt-2">
+            return <li key={row.id} id={`bankrad-${row.id}`} className="mt-2 border-t pt-2">
               <p>{bankLabel(row)}</p>
               {!candidates.length && <p>Ingen omatchad bokförd rad med samma belopp och riktning.</p>}
+              {canEdit && !candidates.length && <Link className="underline" href={`/hub/bokforing/ny?statement=${statement.id}&bank=${row.id}`}>Förbered kontering</Link>}
               {canEdit && candidates.length > 0 && <form action={saveBankReconciliationAction} className={formClass}>
                 <FormScope organizationId={organizationId} operation="match" statementId={statement.id} />
                 <input type="hidden" name="bankId" value={row.id} />
@@ -212,7 +213,7 @@ function StatementDetail({ detail, organizationId, canEdit }: { detail: Statemen
         {matches.map((match) => {
           const bankRow = bankRows.find((row) => row.id === match.bank_transaction_id);
           const ledgerRow = ledgerRows.find((row) => row.id === match.journal_line_id);
-          return <li key={match.id} className="flex flex-wrap items-center gap-3 border-t pt-2">
+          return <li key={match.id} id={`bankrad-${match.bank_transaction_id}`} className="flex flex-wrap items-center gap-3 border-t pt-2">
             <span>{bankRow && bankLabel(bankRow)} ↔ {ledgerRow && ledgerLabel(ledgerRow)}</span>
             {canEdit && <form action={saveBankReconciliationAction}>
               <FormScope organizationId={organizationId} operation="undo" statementId={statement.id} />

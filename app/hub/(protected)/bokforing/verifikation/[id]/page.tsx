@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HubCard, HubShell, StatusBadge } from "@/components/hub/ui";
 import { createJournalReversalAction } from "@/app/hub/accounting-actions";
+import { bankReconciliationEnabled, bankReconciliationPath } from "@/src/lib/hub-bank-reconciliation-server";
 import { getJournalEntryDetail } from "@/src/lib/hub-accounting-server";
 
 function formatMinor(amountMinor: number) {
@@ -42,6 +43,14 @@ export default async function JournalEntryPage({
           <StatusBadge tone="success">Bokförd och låst</StatusBadge>
         </div>
       </HubCard>
+
+      {detail.bankSource && bankReconciliationEnabled() && (
+        <HubCard>
+          <Link className="underline" href={`${bankReconciliationPath}?statement=${detail.bankSource.statementId}#bankrad-${detail.bankSource.id}`}>
+            Öppna bankraden för matchning
+          </Link>
+        </HubCard>
+      )}
 
       {detail.documentId && (
         <HubCard>

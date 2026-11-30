@@ -2,6 +2,14 @@
 
 Senast uppdaterad 2026-11-30
 
+## Förbered kontering från bankrad
+
+I den lokala avstämningen för konto 1930 öppnar **Förbered kontering** det manuella konteringsbordet för en omatchad rad utan bokförd matchningskandidat. Bankdatum, banktext och 1930-raden förifylls. Uttag ligger i kredit och insättningar i debet. Användaren väljer motkonto, momsklassning och vid behov ett uppladdat underlag. Först vid sparande skapas utkastet.
+
+Databasen validerar aktivt företag, öppen period, bokföringsbehörighet, bankradens belopp och sida samt matchningsstatus. Bankutkast kräver granskning. Den bokförda verifikationen länkar tillbaka till bankraden där användaren väljer och bekräftar matchningen separat. [Migration](../supabase/migrations/20261130131217_prepare_bank_transaction_draft.sql)
+
+I den isolerade lokala stacken verifierades förifyllning för uttag och insättning i Hub-vyn. Avbrott lämnade insättningen orörd och skapade inget utkast. Uttaget sparades, granskades och bokfördes via de lokala RPC:erna. Hub-vyn visade länken tillbaka till rätt bankrad, och matchningen registrerades först vid den uttryckliga matchningsåtgärden. Ett andra prov verifierade underlagslänken. Omförsök återanvände utkastet och sparförsök för ett annat företag respektive en redan matchad rad avvisades. Typkontroll, riktad lint och 12 riktade projekttester passerade.
+
 ## Första räkenskapsår och momsperiod
 
 Altura Novas bekräftade uppgifter är enskild firma, bokslutsmetoden, SEK, första räkenskapsår **5 april–31 december 2026**, årsvis moms och första momsdag **6 april 2026**. Grundinställningen tar nu emot räkenskapsårets start- och slutdatum samt ett uttryckligt momsperiodval. Det första året kan börja efter 1 januari och slutar 31 december. Första perioden slutar vid månadsskiftet i startmånaden. Det ordinarie räkenskapsåret börjar fortsatt i januari. [Migration](../supabase/migrations/20261130124518_flexible_first_accounting_year.sql)

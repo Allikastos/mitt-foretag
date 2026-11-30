@@ -221,7 +221,7 @@ export async function getJournalEntryDetail(journalEntryId: string) {
   if (!entryResult.data) return null;
 
   const entry = entryResult.data;
-  const [lines, linksResult, reversalEvents, sourceResult] = await Promise.all([
+  const [lines, linksResult, reversalEvents, sourceResult, bankEvent] = await Promise.all([
     readJournalLines(supabase, organization.id, entry.id),
     supabase.from("correction_links")
       .select("original_journal_entry_id, correction_journal_entry_id, reason")
@@ -237,6 +237,8 @@ export async function getJournalEntryDetail(journalEntryId: string) {
       ? supabase.from("source_documents").select("document_id")
         .eq("organization_id", organization.id).eq("id", entry.source_document_id).maybeSingle()
       : { data: null, error: null },
+    supabase.from("business_events").select("facts").eq("organization_id", organization.id)
+      .eq("id", entry.business_event_id).maybeSingle(),
   ]);
   if (linksResult.error) throw linksResult.error;
   if (reversalEvents.error) throw reversalEvents.error;
@@ -265,9 +267,18 @@ export async function getJournalEntryDetail(journalEntryId: string) {
   if (pendingDraft.error) throw pendingDraft.error;
   if (sourceDocument.error) throw sourceDocument.error;
 
+  if (bankEvent.error) throw bankEvent.error;
+  const facts = bankEvent.data?.facts;
+  const bankSource = facts && typeof facts === "object" && !Array.isArray(facts) &&
+    "bankTransactionId" in facts && "bankStatementId" in facts &&
+    typeof facts.bankTransactionId === "string" && typeof facts.bankStatementId === "string"
+    ? { id: facts.bankTransactionId, statementId: facts.bankStatementId }
+    : null;
+
   return {
     organization,
     entry,
+    bankSource,
     lines,
     documentId: sourceDocument.data?.id,
     corrections: links.map((link, index) => ({

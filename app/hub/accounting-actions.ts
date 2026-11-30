@@ -22,6 +22,7 @@ import {
   parseOrganizationId,
 } from "@/src/lib/hub/active-organization";
 import { logHubActivity, requireHubContext } from "@/src/lib/hub-server";
+import { bankReconciliationEnabled } from "@/src/lib/hub-bank-reconciliation-server";
 import { allowsManualEuServiceVat } from "@/src/lib/hub/runtime-environment";
 
 const euEnvironmentError = "Momsklassning för EU-tjänster är tillgänglig i lokal miljö och verifierad staging-Preview.";
@@ -256,10 +257,15 @@ export async function saveManualJournalDraftAction(formData: FormData) {
       manual.lines.some((line) => line.vatClassification.startsWith("eu_service_25_"))) {
     return { error: euEnvironmentError };
   }
+  const bankInput = formData.get("bank_transaction_id");
+  const bankId = parseOrganizationId(typeof bankInput === "string" ? bankInput : null);
+  if (bankInput !== null && (!bankId || !bankReconciliationEnabled())) {
+    return { error: "Bankraden är inte tillgänglig för kontering." };
+  }
   const selectedDocument = formData.get("document_id");
   const documentId = typeof selectedDocument === "string" ? parseOrganizationId(selectedDocument) : null;
   if (selectedDocument && (!documentId || !hubFeatureFlags.documentProcessing ||
-      !manual.lines.some((line) => line.vatClassification === "eu_service_25_base"))) {
+      (!bankId && !manual.lines.some((line) => line.vatClassification === "eu_service_25_base")))) {
     return { error: "Välj ett giltigt underlag för EU-tjänsteutkastet." };
   }
 
@@ -270,7 +276,13 @@ export async function saveManualJournalDraftAction(formData: FormData) {
     target_description: description,
     target_lines: manual.lines,
   };
-  const { data, error } = documentId
+  const { data, error } = bankId
+    ? await supabase.rpc("save_bank_transaction_draft", {
+      target_organization_id: organization.id, target_bank_id: bankId,
+      target_happened_on: happenedOn, target_description: description,
+      target_lines: manual.lines, target_document_id: documentId,
+    })
+    : documentId
     ? await supabase.rpc("save_manual_eu_draft_with_document", { ...args, target_document_id: documentId })
     : await supabase.rpc("save_manual_bookkeeping_draft", args);
 
@@ -278,6 +290,7 @@ export async function saveManualJournalDraftAction(formData: FormData) {
     if (documentId && (error?.code === "42501" || error?.code === "23505")) {
       return { error: "Underlaget är inte tillgängligt för det här utkastet. Kontrollera aktivt företag och välj en ledig fil." };
     }
+    if (bankId) return { error: "Bankutkastet kunde inte sparas. Kontrollera bankraden, matchningskandidater och öppen period." };
     return { error: "Utkastet kunde inte sparas. Kontrollera räkenskapsår, öppen period och aktiva konton." };
   }
 

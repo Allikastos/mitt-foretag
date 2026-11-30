@@ -10,11 +10,14 @@ const blank = (id: number) => ({ id, accountNumber: "", description: "", debitSe
 const money = (minor: number) => (minor / 100).toLocaleString("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const field = "min-w-0 w-full rounded border border-stone-300 bg-white px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-blue-700";
 
-export function ManualJournalForm({ organizationId, accounts, requestKey, allowEuServiceVat, documents }: {
+export function ManualJournalForm({ organizationId, accounts, requestKey, allowEuServiceVat, documents, bank }: {
   organizationId: string; accounts: Account[]; requestKey: string; allowEuServiceVat: boolean;
+  bank?: { id: string; booked_on: string; description: string | null; amount_minor: number; href: string };
   documents?: { id: string; file_name: string; created_at: string }[];
 }) {
-  const [rows, setRows] = useState([blank(1), blank(2)]);
+  const [rows, setRows] = useState(() => [bank ? { ...blank(1), accountNumber: "1930", vatClassification: "none",
+    debitSek: bank.amount_minor > 0 ? money(bank.amount_minor) : "",
+    creditSek: bank.amount_minor < 0 ? money(-bank.amount_minor) : "" } : blank(1), blank(2)]);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,11 +79,13 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
 
   return <form onSubmit={save} className="text-sm">
     <fieldset disabled={busy} className="min-w-0 space-y-4">
+      {bank && <><input type="hidden" name="bank_transaction_id" value={bank.id} />
+        <Link href={bank.href} className="underline">Tillbaka till bankraden</Link></>}
       <input type="hidden" name="organization_id" value={organizationId}/>
       <div className="grid gap-3 sm:grid-cols-[10rem_4rem_1fr]">
-        <label>Datum<input name="happened_on" type="date" className={field} required/></label>
+        <label>Datum<input name="happened_on" type="date" defaultValue={bank?.booked_on} readOnly={!!bank} className={field} required/></label>
         <div>Serie<p className="py-2 font-mono">A</p></div>
-        <label>Beskrivning<input name="description" maxLength={500} className={field} required/></label>
+        <label>Beskrivning<input name="description" defaultValue={bank ? bank.description?.trim() || "Banktransaktion" : undefined} maxLength={500} className={field} required/></label>
       </div>
       <datalist id={list}>{accounts.map(a => <option key={a.account_number} value={a.account_number} label={a.account_number + " · " + a.name}/>)}</datalist>
       <div>
@@ -91,12 +96,12 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
           <div className={`grid grid-cols-2 gap-2 ${grid}`}>
             <label><span className={compactLabel}>Konto</span><input className={field} aria-label={`Konto rad ${i+1}`} list={list} autoComplete="off" required
               ref={el => { if (el) inputs.current.set(row.id, el); else inputs.current.delete(row.id); }}
-              value={row.accountNumber} onChange={e => change(row.id,"accountNumber",e.target.value)}/>
+              readOnly={!!bank && row.id === 1} value={row.accountNumber} onChange={e => change(row.id,"accountNumber",e.target.value)}/>
               <small>{accounts.find(a => a.account_number === row.accountNumber)?.name}</small></label>
             <label><span className={compactLabel}>Radtext</span><input className={field} value={row.description} maxLength={500} onChange={e => change(row.id,"description",e.target.value)}/></label>
             {(["debitSek","creditSek"] as const).map((name,j) => <label key={name}><span className={compactLabel}>{heading[j+2]}</span>
-              <input className={field + " text-right tabular-nums"} inputMode="decimal" value={row[name]} placeholder="0,00" onChange={e => change(row.id,name,e.target.value)}/></label>)}
-            <label><span className={compactLabel}>Moms</span><select className={field} required value={row.vatClassification} onChange={e => change(row.id,"vatClassification",e.target.value)}>
+              <input className={field + " text-right tabular-nums"} inputMode="decimal" readOnly={!!bank && row.id === 1} value={row[name]} placeholder="0,00" onChange={e => change(row.id,name,e.target.value)}/></label>)}
+            <label><span className={compactLabel}>Moms</span><select className={field} required disabled={!!bank && row.id === 1} value={row.vatClassification} onChange={e => change(row.id,"vatClassification",e.target.value)}>
               <option value="">Välj moms</option><option value="none">Ingen moms</option><option value="domestic_sales_25_base">Försäljning 25 %</option><option value="domestic_sales_25_vat">Utgående 25 %</option>
               <option value="domestic_purchase_25_base">Inköp 25 %</option><option value="domestic_purchase_25_vat">Ingående 25 %</option><option value="unsupported">Utanför stöd</option>
               {allowEuServiceVat && <>
@@ -105,13 +110,13 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
                 <option value="eu_service_25_input_vat">EU-tjänst 25 % · avdragsgill ingående moms</option>
               </>}
             </select></label>
-            <button type="button" aria-label={`Ta bort rad ${i+1}`} disabled={rows.length <= 2} onClick={() => remove(i)} className="self-start p-1 disabled:opacity-30">×</button>
+            <button type="button" aria-label={`Ta bort rad ${i+1}`} disabled={rows.length <= 2 || (!!bank && row.id === 1)} onClick={() => remove(i)} className="self-start p-1 disabled:opacity-30">×</button>
           </div>
           {summary.errors[i] && <p className="text-red-800">Rad {i+1} · {summary.errors[i]}</p>}
         </div>)}
       </div>
       <button type="button" onClick={append} className="rounded border px-3 py-2">Lägg till rad</button>
-      {isEuService && documents && (
+      {(isEuService || !!bank) && documents && (
         documents.length ? (
           <label className="block">
             Underlag (valfritt)

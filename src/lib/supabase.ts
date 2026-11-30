@@ -1306,6 +1306,17 @@ export type Database = {
         };
         Returns: string;
       };
+      save_bank_transaction_draft: {
+        Args: {
+          target_organization_id: string;
+          target_bank_id: string;
+          target_happened_on: string;
+          target_description: string;
+          target_lines: unknown;
+          target_document_id: string | null;
+        };
+        Returns: string;
+      };
       save_bookkeeping_draft: {
         Args: {
           target_organization_id: string;
