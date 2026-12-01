@@ -1,6 +1,12 @@
 # Implementeringsstatus: Hub-omstrukturering
 
-Senast uppdaterad 2026-11-30
+Senast uppdaterad 2026-12-01
+
+## Bokföringsöversiktens arbetsyta
+
+Periodväljaren visar vald period och status direkt under rubriken i **Återstår för perioden**. **Ny verifikation** är huvudåtgärd för användare som kan skapa utkast. Arbetskön och de senaste verifikationerna visas före konteringsförhandsvisningen och periodtabellen. Grundinställningens text beskriver det flexibla första räkenskapsåret. Informationen om EU-mallen följer miljöspärren och företagets separata godkännande. Periodurval, länkar och periodlåsets villkor använder befintlig logik.
+
+Typkontroll, riktad lint och 12 riktade tester för rapporter och miljövillkor passerade. I isolerad lokal Hub med syntetiska data syntes Ny verifikation, vald period med status och hela checklistan utan scrollning vid 1366 × 768 och 390 × 844. Vid 320 × 720 låg samma innehåll först och utan sidscrollning, med vertikal scrollning till de nedre kontrollerna.
 
 ## Underlag till manuellt svenskt konteringsutkast
 
