@@ -8,6 +8,14 @@ Periodväljaren visar vald period och status direkt under rubriken i **Återstå
 
 Typkontroll, riktad lint och 12 riktade tester för rapporter och miljövillkor passerade. I isolerad lokal Hub med syntetiska data syntes Ny verifikation, vald period med status och hela checklistan utan scrollning vid 1366 × 768 och 390 × 844. Vid 320 × 720 låg samma innehåll först och utan sidscrollning, med vertikal scrollning till de nedre kontrollerna.
 
+## Summering i Ny verifikation
+
+Summeringsraden ger vägledning i tomläget och visar differens och saknad sida i svenska kronor. Balans visas när konteringsraderna är giltiga. Vid ogiltigt belopp hänvisar summeringen till radfelet. Sparandet använder samma befintliga radvalidering.
+
+I den isolerade lokala Hubben bekräftades tomläget, 0,01 kr saknas i kredit, 0,01 kr saknas i debet, balanserade rader och radfel för ogiltigt belopp. Inga utkast sparades. Typkontroll, riktad lint och 21 riktade projekttester passerade.
+
+I ett separat lokalt kedjeprov öppnades Ny verifikation från bokföringsöversikten med december 2026 vald. Kredit ändrades från 9,99 till 10,00 kr efter meddelandet om ett öre. Det sparade utkastet visades som Behöver granskas via Återstår för perioden med decemberurvalet kvar. Utkastet bokfördes inte.
+
 ## Underlag till manuellt svenskt konteringsutkast
 
 Det manuella konteringsbordet visar det befintliga underlagsvalet även för vanliga svenska utkast när dokumenthantering är aktiv. Konton och momsklassning väljs fortfarande manuellt. Sparandet återanvänder den gemensamma databaskontrollen för behörighet i aktivt företag, kundåtkomst och skydd av befintliga kopplingar. EU- och bankutkast använder sina befintliga sparvägar. [Migration](../supabase/migrations/20261130195118_manual_journal_document_link.sql)

@@ -72,14 +72,40 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
     focus.current = rows[index + 1]?.id ?? rows[index - 1].id;
     setRows(previous => previous.filter(row => row.id !== rows[index].id));
   }
+  function validateRows() {
+    parseManualJournalLines(rows);
+    const missing = rows.findIndex(row => !accounts.some(account => account.account_number === row.accountNumber));
+    if (missing >= 0) throw new Error(`Rad ${missing + 1} behöver ett aktivt konto från kontoplanen.`);
+  }
+
+  const hasAmountError = summary.errors.some(Boolean);
+  const isEmpty = rows.every(row => !row.accountNumber.trim() && !row.debitSek.trim() && !row.creditSek.trim());
+  let summaryMessage: string;
+  let balanced = false;
+  if (isEmpty) {
+    summaryMessage = "Välj konto och fyll i belopp";
+  } else if (hasAmountError) {
+    summaryMessage = "Kontrollera beloppen på markerade rader";
+  } else if (diff) {
+    summaryMessage = `${money(Math.abs(diff))} kr saknas i ${diff > 0 ? "kredit" : "debet"}`;
+  } else if (summary.incomplete) {
+    summaryMessage = "Fyll i belopp på alla rader";
+  } else {
+    try {
+      validateRows();
+      summaryMessage = "Balanserad · debet och kredit är lika";
+      balanced = true;
+    } catch (reason) {
+      summaryMessage = reason instanceof Error ? reason.message : "Kontrollera konteringen.";
+    }
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || saved) return;
     const data = new FormData(event.currentTarget);
     try {
-      parseManualJournalLines(rows);
-      const missing = rows.findIndex(row => !accounts.some(a => a.account_number === row.accountNumber));
-      if (missing >= 0) throw new Error(`Rad ${missing + 1} behöver ett aktivt konto från kontoplanen.`);
+      validateRows();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Kontrollera konteringen.");
       return;
@@ -174,7 +200,7 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
       )}
       <div aria-live="polite" className="flex flex-wrap justify-end gap-4 border-y py-3 font-medium tabular-nums">
         <span>Debet {money(summary.debit)}</span><span>Kredit {money(summary.credit)}</span>
-        <span>{summary.incomplete ? "Ofullständig summering" : diff ? `${money(Math.abs(diff))} saknas i ${diff > 0 ? "kredit" : "debet"}` : "Balanserad"}</span>
+        <span className={hasAmountError ? "text-red-800" : balanced ? "text-emerald-800" : undefined}>{summaryMessage}</span>
       </div>
       {error && <p role="alert" className="text-red-800">{error}</p>}
       <button className="rounded bg-stone-900 px-4 py-2 text-white">{busy ? "Sparar…" : "Spara utkast för granskning"}</button>
