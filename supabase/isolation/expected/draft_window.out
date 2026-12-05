@@ -1,0 +1,121 @@
+Parsed test spec with 2 sessions
+
+starting permutation: disable manual release verify
+step disable: begin; execute disable_company;
+step manual: execute save_manual; <waiting ...>
+step release: commit;
+step manual: <... completed>
+ERROR:  Accounting is disabled for this company
+step verify: execute check_writes;
+events|drafts|approvals
+------+------+---------
+     1|     1|        0
+(1 row)
+
+
+starting permutation: close manual release verify
+step close: begin; set local role authenticated; execute close_period;
+c
+-
+t
+(1 row)
+
+step manual: execute save_manual; <waiting ...>
+step release: commit;
+step manual: <... completed>
+ERROR:  No open fiscal year and period covers the event date
+step verify: execute check_writes;
+events|drafts|approvals
+------+------+---------
+     1|     1|        0
+(1 row)
+
+
+starting permutation: disable legacy release verify
+step disable: begin; execute disable_company;
+step legacy: execute save_legacy; <waiting ...>
+step release: commit;
+step legacy: <... completed>
+ERROR:  Accounting is disabled for this company
+step verify: execute check_writes;
+events|drafts|approvals
+------+------+---------
+     1|     1|        0
+(1 row)
+
+
+starting permutation: close legacy release verify
+step close: begin; set local role authenticated; execute close_period;
+c
+-
+t
+(1 row)
+
+step legacy: execute save_legacy; <waiting ...>
+step release: commit;
+step legacy: <... completed>
+ERROR:  No open fiscal year and period covers the event date
+step verify: execute check_writes;
+events|drafts|approvals
+------+------+---------
+     1|     1|        0
+(1 row)
+
+
+starting permutation: disable approve release verify
+step disable: begin; execute disable_company;
+step approve: execute approve_existing; <waiting ...>
+step release: commit;
+step approve: <... completed>
+ERROR:  Accounting is disabled for this company
+step verify: execute check_writes;
+events|drafts|approvals
+------+------+---------
+     1|     1|        0
+(1 row)
+
+
+starting permutation: close approve release verify
+step close: begin; set local role authenticated; execute close_period;
+c
+-
+t
+(1 row)
+
+step approve: execute approve_existing; <waiting ...>
+step release: commit;
+step approve: <... completed>
+ERROR:  The accounting period is no longer open
+step verify: execute check_writes;
+events|drafts|approvals
+------+------+---------
+     1|     1|        0
+(1 row)
+
+
+starting permutation: manual legacy approve verify done
+step manual: execute save_manual;
+s
+-
+t
+(1 row)
+
+step legacy: execute save_legacy;
+s
+-
+t
+(1 row)
+
+step approve: execute approve_existing;
+a
+-
+t
+(1 row)
+
+step verify: execute check_writes;
+events|drafts|approvals
+------+------+---------
+     3|     3|        1
+(1 row)
+
+step done: reset role;

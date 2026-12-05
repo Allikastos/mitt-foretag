@@ -34,6 +34,10 @@ const dashboardSource = readFileSync(
   new URL("../../../app/hub/(protected)/page.tsx", import.meta.url),
   "utf8",
 );
+const companyActionSource = readFileSync(
+  new URL("../../../app/hub/company-actions.ts", import.meta.url),
+  "utf8",
+);
 const customerRegistrySource = readFileSync(
   new URL("../../../app/hub/(protected)/kunder/page.tsx", import.meta.url),
   "utf8",
@@ -139,14 +143,22 @@ test("prospect batches are previewed and stay tenant and role scoped", () => {
   assert.match(prospectBatchActionSource, /owner_user_id: user\.id/);
 });
 
-test("sales validation exposes honest progress and protects mutations", () => {
-  assert.match(dashboardSource, /id: "sales-validation"/);
-  assert.match(dashboardSource, /role="progressbar"/);
-  assert.match(dashboardSource, /Inga nollvärden visas/);
+test("dashboard prioritizes honest accounting status while sales mutations stay protected", () => {
+  assert.match(dashboardSource, /getAccountingOverview/);
+  assert.match(dashboardSource, /Inga bokförda uppgifter att visa ännu/);
+  assert.match(dashboardSource, /Förhandsläget skapar inga siffror/);
+  assert.doesNotMatch(dashboardSource, /getHubDashboardData/);
   assert.match(salesValidationActionSource, /membership\.role === "viewer"/);
   assert.match(
     salesValidationActionSource,
     /\.eq\("organization_id", organization\.id\)/,
   );
   assert.match(salesValidationActionSource, /parseSalesValidationActivity/);
+});
+
+test("company switching validates membership on the server before setting state", () => {
+  assert.match(companyActionSource, /requireHubContext\(\)/);
+  assert.match(companyActionSource, /\.eq\("organization_id", organizationId\)/);
+  assert.match(companyActionSource, /\.eq\("user_id", user\.id\)/);
+  assert.match(companyActionSource, /httpOnly: true/);
 });

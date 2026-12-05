@@ -73,6 +73,7 @@ export function AccountingPreview({
         action={canPersist ? saveBookkeepingDraftAction : preview}
         className="space-y-5 p-5 md:p-6"
       >
+        <input type="hidden" name="organization_id" value={organizationId} />
         <input
           type="hidden"
           name="client_request_key"

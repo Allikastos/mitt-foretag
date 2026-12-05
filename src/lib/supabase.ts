@@ -447,8 +447,12 @@ export type CompanyAccountingSettingsRow = {
   reporting_currency: string;
   vat_registered: boolean;
   vat_period: "monthly" | "quarterly" | "yearly";
+  vat_reporting_configured_at: string | null;
+  vat_first_day: string | null;
   fiscal_year_start_month: number;
   accounting_enabled: boolean;
+  period_lock_approved: boolean;
+  eu_service_vat_approved: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -483,6 +487,8 @@ export type AccountingPeriodRow = {
   starts_on: string;
   ends_on: string;
   status: AccountingPeriodStatus;
+  locked_by: string | null;
+  locked_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -551,6 +557,7 @@ export type JournalLineRow = {
   debit_minor: number;
   credit_minor: number;
   vat_code_id: string | null;
+  vat_classification: string | null;
   description: string | null;
   customer_id: string | null;
   created_at: string;
@@ -960,6 +967,12 @@ export type Database = {
         Update: Partial<ExternalEventReceiptRow>;
         Relationships: [];
       };
+      accounting_pilot_approvals: {
+        Row: { organization_id: string; approved_at: string };
+        Insert: { organization_id: string; approved_at?: string };
+        Update: { organization_id?: string; approved_at?: string };
+        Relationships: [];
+      };
       company_accounting_settings: {
         Row: CompanyAccountingSettingsRow;
         Insert: {
@@ -969,8 +982,12 @@ export type Database = {
           reporting_currency?: string;
           vat_registered?: boolean;
           vat_period?: "monthly" | "quarterly" | "yearly";
+          vat_reporting_configured_at?: string | null;
+          vat_first_day?: string | null;
           fiscal_year_start_month?: number;
           accounting_enabled?: boolean;
+          period_lock_approved?: boolean;
+          eu_service_vat_approved?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -1017,6 +1034,8 @@ export type Database = {
           starts_on: string;
           ends_on: string;
           status?: AccountingPeriodStatus;
+          locked_by?: string | null;
+          locked_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1065,6 +1084,79 @@ export type Database = {
           updated_at?: string;
         };
         Update: Partial<BookkeepingDraftRow>;
+        Relationships: [{
+          foreignKeyName: "bookkeeping_drafts_org_event_fk";
+          columns: ["organization_id", "business_event_id"];
+          isOneToOne: false;
+          referencedRelation: "business_events";
+          referencedColumns: ["organization_id", "id"];
+        }];
+      };
+      bank_reconciliation_reversal_pairs: {
+        Row: {
+          id: string;
+          organization_id: string;
+          statement_id: string;
+          original_line_id: string;
+          reversal_line_id: string;
+          confirmed_by: string | null;
+          confirmed_at: string;
+          undone_by: string | null;
+          undone_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      bank_reconciliation_statements: {
+        Row: {
+          id: string;
+          organization_id: string;
+          starts_on: string;
+          ends_on: string;
+          opening_minor: number;
+          closing_minor: number;
+          difference_comment: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      bank_transactions: {
+        Row: {
+          id: string;
+          organization_id: string;
+          reconciliation_statement_id: string | null;
+          account_label: string;
+          booked_on: string;
+          amount_minor: number;
+          description: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      reconciliation_matches: {
+        Row: {
+          id: string;
+          organization_id: string;
+          bank_transaction_id: string;
+          journal_line_id: string | null;
+          status: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      correction_links: {
+        Row: {
+          organization_id: string;
+          original_journal_entry_id: string;
+          correction_journal_entry_id: string;
+          reason: string;
+        };
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       journal_entries: {
@@ -1101,12 +1193,19 @@ export type Database = {
           debit_minor?: number;
           credit_minor?: number;
           vat_code_id?: string | null;
+          vat_classification?: string | null;
           description?: string | null;
           customer_id?: string | null;
           created_at?: string;
         };
         Update: Partial<JournalLineRow>;
-        Relationships: [];
+        Relationships: [{
+          foreignKeyName: "journal_lines_org_entry_fk";
+          columns: ["organization_id", "journal_entry_id"];
+          isOneToOne: false;
+          referencedRelation: "journal_entries";
+          referencedColumns: ["organization_id", "id"];
+        }];
       };
     };
     Views: Record<string, never>;
@@ -1182,11 +1281,45 @@ export type Database = {
         };
         Returns: string;
       };
+      post_manual_bookkeeping_draft_direct: {
+        Args: { target_organization_id: string; target_draft_id: string };
+        Returns: string;
+      };
+      list_direct_bookkeeping_owners: {
+        Args: { target_organization_id: string };
+        Returns: {
+          user_id: string;
+          display_name: string;
+          enabled: boolean;
+          is_current_user: boolean;
+        }[];
+      };
+      set_direct_bookkeeping_grant: {
+        Args: {
+          target_organization_id: string;
+          target_user_id: string;
+          target_enabled: boolean;
+        };
+        Returns: undefined;
+      };
       initialize_accounting_mvp: {
         Args: {
           target_organization_id: string;
           target_fiscal_year_start: string;
           target_fiscal_year_end: string;
+          target_vat_period?: CompanyAccountingSettingsRow["vat_period"];
+          target_vat_first_day?: string | null;
+        };
+        Returns: string;
+      };
+      save_bank_transaction_draft: {
+        Args: {
+          target_organization_id: string;
+          target_bank_id: string;
+          target_happened_on: string;
+          target_description: string;
+          target_lines: unknown;
+          target_document_id: string | null;
         };
         Returns: string;
       };
@@ -1206,10 +1339,70 @@ export type Database = {
         };
         Returns: string;
       };
+      save_bank_reconciliation_reversal_pair: {
+        Args: {
+          target_organization_id: string;
+          target_statement_id: string;
+          target_original_line_id?: string;
+          target_reversal_line_id?: string;
+          target_undo_pair_id?: string;
+        };
+        Returns: string;
+      };
+      save_manual_bank_reconciliation: {
+        Args: {
+          target_organization_id: string;
+          target_statement_id: string | null;
+          operation: string;
+          input: Record<string, string | number>;
+        };
+        Returns: string;
+      };
+      save_manual_journal_reversal: {
+        Args: {
+          target_organization_id: string;
+          target_original_id: string;
+          target_happened_on: string;
+          target_reason: string;
+        };
+        Returns: string;
+      };
+      save_manual_bookkeeping_draft: {
+        Args: {
+          target_organization_id: string;
+          target_client_request_key: string;
+          target_happened_on: string;
+          target_description: string;
+          target_lines: unknown;
+        };
+        Returns: string;
+      };
+      save_manual_eu_draft_with_document: {
+        Args: {
+          target_organization_id: string;
+          target_client_request_key: string;
+          target_happened_on: string;
+          target_description: string;
+          target_lines: unknown;
+          target_document_id: string;
+        };
+        Returns: string;
+      };
+      save_manual_journal_draft_with_document: {
+        Args: Database["public"]["Functions"]["save_manual_eu_draft_with_document"]["Args"];
+        Returns: string;
+      };
       approve_bookkeeping_draft: {
         Args: {
           target_organization_id: string;
           target_draft_id: string;
+        };
+        Returns: undefined;
+      };
+      lock_accounting_period: {
+        Args: {
+          target_organization_id: string;
+          target_period_id: string;
         };
         Returns: undefined;
       };

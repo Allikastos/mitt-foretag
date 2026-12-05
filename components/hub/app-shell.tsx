@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { HubNav } from "@/components/hub/nav";
 import { HubSignOutButton } from "@/components/hub/sign-out-button";
+import { CompanySwitcher } from "@/components/hub/company-switcher";
 
 const storageKey = "altura-hub-sidebar-collapsed";
 const storageEventName = "altura-hub-sidebar-changed";
@@ -14,6 +15,9 @@ type HubAppShellProps = {
   organizationName: string;
   userEmail: string;
   membershipRoleLabel: string;
+  organizations: Array<{ id: string; name: string; roleLabel: string }>;
+  activeOrganizationId: string;
+  fiscalYearLabel: string;
   supportEmail: string;
 };
 
@@ -82,6 +86,9 @@ export function HubAppShell({
   organizationName,
   userEmail,
   membershipRoleLabel,
+  organizations,
+  activeOrganizationId,
+  fiscalYearLabel,
   supportEmail,
 }: HubAppShellProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -115,6 +122,9 @@ export function HubAppShell({
               <p className="mt-1 truncate text-base font-semibold tracking-[-0.025em]">
                 {organizationName}
               </p>
+              <p className="mt-1 truncate text-xs text-[var(--hub-panel-muted)]">
+                {fiscalYearLabel}
+              </p>
             </div>
             <span className="rounded-full bg-[var(--hub-panel-hover)] px-3 py-1.5 text-xs text-[var(--hub-panel-muted)]">
               {membershipRoleLabel}
@@ -142,6 +152,12 @@ export function HubAppShell({
                 Inloggad som {userEmail}
               </p>
               <HubNav onNavigate={() => setIsMobileMenuOpen(false)} />
+              <div className="mt-4 border-t border-[color:var(--hub-panel-border)] pt-4">
+                <CompanySwitcher
+                  organizations={organizations}
+                  activeOrganizationId={activeOrganizationId}
+                />
+              </div>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-[color:var(--hub-panel-border)] pt-4">
                 <a
                   href={`mailto:${supportEmail}`}
@@ -200,12 +216,26 @@ export function HubAppShell({
                   <p className="mt-4 text-sm leading-6 text-[var(--hub-panel-muted)]">
                     Inloggad som {userEmail} med rollen {membershipRoleLabel}.
                   </p>
+                  <p className="mt-2 text-xs leading-5 text-[var(--hub-panel-muted)]">
+                    {fiscalYearLabel}
+                  </p>
                 </>
               )}
             </div>
 
             <div className="mt-8 flex-1">
               <HubNav isCollapsed={isVisuallyCollapsed} />
+              {isVisuallyCollapsed ? null : (
+                <div className="mt-5 border-t border-[color:var(--hub-panel-border)] pt-5">
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--hub-panel-subtle)]">
+                    Byt företag
+                  </p>
+                  <CompanySwitcher
+                    organizations={organizations}
+                    activeOrganizationId={activeOrganizationId}
+                  />
+                </div>
+              )}
             </div>
 
             <div className="mt-8 border-t border-[color:var(--hub-panel-border)] pt-5">

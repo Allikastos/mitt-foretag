@@ -91,7 +91,7 @@ export default async function HubDocumentsPage({
             {documents.items.length ? (
               documents.items.map((document) => {
                 const summary = reviewData.summaries[document.id];
-                const reviewStatus = summary?.linked
+                const reviewStatus = summary?.posted ? "posted" : summary?.linked
                   ? "linked"
                   : summary?.reviewStatus ?? "incomplete";
 

@@ -40,6 +40,10 @@ test("paid service sale with 25 percent VAT balances debit and credit", () => {
       ["2611", "credit", 125_000],
     ],
   );
+  assert.deepEqual(
+    draft.lines.map((line) => line.vatClassification),
+    ["none", "domestic_sales_25_base", "domestic_sales_25_vat"],
+  );
 });
 
 test("paid domestic purchase with 25 percent VAT balances debit and credit", () => {
@@ -57,6 +61,10 @@ test("paid domestic purchase with 25 percent VAT balances debit and credit", () 
       ["2641", "debit", 25_000],
       ["1930", "credit", 125_000],
     ],
+  );
+  assert.deepEqual(
+    draft.lines.map((line) => line.vatClassification),
+    ["domestic_purchase_25_base", "domestic_purchase_25_vat", "none"],
   );
 });
 

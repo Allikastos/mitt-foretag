@@ -29,7 +29,7 @@ export async function getDocumentReviewSummaries(documentIds: string[]) {
       databaseReady: false,
       summaries: {} as Record<
         string,
-        { reviewStatus: string; ocrStatus: string; linked: boolean }
+        { reviewStatus: string; ocrStatus: string; linked: boolean; posted: boolean }
       >,
     };
   }
@@ -49,13 +49,20 @@ export async function getDocumentReviewSummaries(documentIds: string[]) {
 
   const sources = sourceResult.data ?? [];
   const sourceIds = sources.map((source) => source.id);
-  const factsResult = sourceIds.length
-    ? await supabase
-        .from("document_facts")
-        .select("source_document_id, review_status, ocr_status")
-        .eq("organization_id", organization.id)
-        .in("source_document_id", sourceIds)
-    : { data: [], error: null };
+  const eventIds = sources.flatMap((source) => source.business_event_id ? [source.business_event_id] : []);
+  const [factsResult, postedEventsResult] = await Promise.all([
+    sourceIds.length
+      ? supabase
+          .from("document_facts")
+          .select("source_document_id, review_status, ocr_status")
+          .eq("organization_id", organization.id)
+          .in("source_document_id", sourceIds)
+      : { data: [], error: null },
+    eventIds.length
+      ? supabase.from("business_events").select("id")
+        .eq("organization_id", organization.id).in("id", eventIds).eq("status", "posted")
+      : { data: [], error: null },
+  ]);
 
   if (factsResult.error) {
     if (isMissingDocumentSchema(factsResult.error)) {
@@ -64,12 +71,14 @@ export async function getDocumentReviewSummaries(documentIds: string[]) {
     throw factsResult.error;
   }
 
+  if (postedEventsResult.error) throw postedEventsResult.error;
+  const postedEventIds = new Set(postedEventsResult.data?.map((event) => event.id));
   const factsBySourceId = new Map(
     (factsResult.data ?? []).map((facts) => [facts.source_document_id, facts]),
   );
   const summaries: Record<
     string,
-    { reviewStatus: string; ocrStatus: string; linked: boolean }
+    { reviewStatus: string; ocrStatus: string; linked: boolean; posted: boolean }
   > = {};
 
   for (const source of sources) {
@@ -78,6 +87,7 @@ export async function getDocumentReviewSummaries(documentIds: string[]) {
       reviewStatus: facts?.review_status ?? "incomplete",
       ocrStatus: facts?.ocr_status ?? "not_requested",
       linked: Boolean(source.business_event_id),
+      posted: postedEventIds.has(source.business_event_id ?? ""),
     };
   }
 
@@ -130,6 +140,7 @@ export async function getDocumentWorkspace(documentId: string) {
     facts: null,
     linkedDraft: null,
     linkedEvent: null,
+    linkedJournalEntry: null,
   };
 
   if (!documentRuntimeEnabled) return emptyWorkspace;
@@ -187,7 +198,7 @@ export async function getDocumentWorkspace(documentId: string) {
   const eventResult = sourceDocument?.business_event_id
     ? await supabase
         .from("business_events")
-        .select("id, event_type, status, happened_on, amount_minor, currency, facts")
+        .select("id, event_type, status, happened_on, amount_minor, currency, facts, posted_journal_entry_id")
         .eq("organization_id", organization.id)
         .eq("id", sourceDocument.business_event_id)
         .maybeSingle()
@@ -195,15 +206,24 @@ export async function getDocumentWorkspace(documentId: string) {
 
   if (eventResult.error) throw eventResult.error;
 
-  const draftResult = sourceDocument?.business_event_id
-    ? await supabase
-        .from("bookkeeping_drafts")
-        .select("id, business_event_id, status, posting_rule_id, posting_rule_version, explanation, warnings")
+  const [draftResult, journalEntryResult] = await Promise.all([
+    sourceDocument?.business_event_id
+      ? supabase
+          .from("bookkeeping_drafts")
+          .select("id, business_event_id, status, posting_rule_id, posting_rule_version, explanation, warnings")
+          .eq("organization_id", organization.id)
+          .eq("business_event_id", sourceDocument.business_event_id)
+          .maybeSingle()
+      : { data: null, error: null },
+    sourceDocument && eventResult.data?.posted_journal_entry_id
+      ? supabase.from("journal_entries").select("id, journal_series, journal_number")
         .eq("organization_id", organization.id)
-        .eq("business_event_id", sourceDocument.business_event_id)
-        .maybeSingle()
-    : { data: null, error: null };
+        .eq("source_document_id", sourceDocument.id)
+        .eq("id", eventResult.data.posted_journal_entry_id).maybeSingle()
+      : { data: null, error: null },
+  ]);
 
+  if (journalEntryResult.error) throw journalEntryResult.error;
   if (draftResult.error) throw draftResult.error;
 
   return {
@@ -214,5 +234,6 @@ export async function getDocumentWorkspace(documentId: string) {
     facts: factsResult.data,
     linkedDraft: draftResult.data,
     linkedEvent: eventResult.data,
+    linkedJournalEntry: journalEntryResult.data,
   };
 }

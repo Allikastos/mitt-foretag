@@ -10,6 +10,7 @@ import type {
   PostingResult,
   PostingRule,
 } from "./types.ts";
+import type { VatClassification } from "./vat.ts";
 
 const sourceRefs = [
   "BAS kontoplaner 2026: https://www.bas.se/kontoplaner/",
@@ -24,6 +25,7 @@ function line(
   amountMinor: number,
   description: string,
   vatCode: string | null = null,
+  vatClassification: VatClassification = "none",
 ): JournalLineDraft {
   return {
     accountNumber: account.number,
@@ -31,6 +33,7 @@ function line(
     side,
     amountMinor,
     vatCode,
+    vatClassification,
     description,
   };
 }
@@ -102,6 +105,7 @@ export const paidDomesticServiceSale25VatRule: PostingRule = {
           netMinor,
           "Försäljning exklusive moms",
           "SE_VAT_OUTPUT_25",
+          "domestic_sales_25_base",
         ),
         line(
           starterAccounts.outputVat25,
@@ -109,6 +113,7 @@ export const paidDomesticServiceSale25VatRule: PostingRule = {
           vatMinor,
           "Utgående moms 25%",
           "SE_VAT_OUTPUT_25",
+          "domestic_sales_25_vat",
         ),
       ],
       plainLanguageSummary: `${netMinor / 100} kr är försäljning och ${vatMinor / 100} kr är moms som ska redovisas.`,
@@ -172,13 +177,21 @@ export const paidDomesticPurchase25VatRule: PostingRule = {
       ruleId: paidDomesticPurchase25VatRule.id,
       ruleVersion: paidDomesticPurchase25VatRule.version,
       lines: [
-        line(starterAccounts.suppliesExpense, "debit", netMinor, "Inköp exklusive moms"),
+        line(
+          starterAccounts.suppliesExpense,
+          "debit",
+          netMinor,
+          "Inköp exklusive moms",
+          null,
+          "domestic_purchase_25_base",
+        ),
         line(
           starterAccounts.inputVat,
           "debit",
           vatMinor,
           "Ingående moms",
           "SE_VAT_INPUT_25",
+          "domestic_purchase_25_vat",
         ),
         line(starterAccounts.bank, "credit", event.totalAmountMinor, event.description),
       ],

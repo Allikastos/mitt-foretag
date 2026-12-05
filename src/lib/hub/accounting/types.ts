@@ -1,3 +1,5 @@
+import type { VatClassification } from "./vat.ts";
+
 export type CompanyForm = "sole_trader" | "limited_company";
 export type AccountingMethod = "cash_basis" | "accrual";
 export type AccountingCurrency = "SEK";
@@ -54,6 +56,7 @@ export type JournalLineDraft = {
   side: EntrySide;
   amountMinor: number;
   vatCode: string | null;
+  vatClassification: VatClassification;
   description: string;
 };
 

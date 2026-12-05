@@ -1,12 +1,20 @@
 # Altura Nova: strategisk riktning från 23 augusti 2026
 
+> **Historik och ersatt Hub-prioritering:** Den 24 november 2026 ersattes
+> detta dokuments kortsiktiga Hub-prioritering av beslutet att göra bokföring
+> till Hubs huvudprogram. Marknadswebbens erbjudande, priser och
+> säljvalidering nedan gäller fortfarande. Se
+> [`product-vision-and-roadmap.md`](product-vision-and-roadmap.md) och
+> [`implementation-status.md`](implementation-status.md) för den aktuella
+> Hub-riktningen.
+
 ## Beslut
 
 Altura Nova ska i första hand skapa verkliga intäkter genom att sälja moderna,
 lättskötta hemsidor till företag i Sverige och Norden. Distribution, betalningsvilja och
 verklig användning ska bevisas innan mer omfattande produktutveckling sker.
 
-Hubben behålls som:
+Denna beskrivning av Hubben är historisk från augusti 2026:
 
 1. Altura Novas interna system för prospektering och kundleverans.
 2. En möjlig begränsad kundportal och lead-/uppföljningsprodukt.
