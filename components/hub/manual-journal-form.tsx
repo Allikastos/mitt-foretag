@@ -21,11 +21,13 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
+  const [balanceRowId, setBalanceRowId] = useState("");
   const key = useRef(requestKey);
   const next = useRef(3);
   const focus = useRef<number | null>(null);
   const inputs = useRef(new Map<number, HTMLInputElement>());
   const list = useId();
+  const summaryRef = useRef<HTMLDivElement>(null);
   const compactLabel = "block text-xs font-medium text-stone-600 md:sr-only";
   const summary = summarizeManualAmounts(rows);
   const diff = summary.debit - summary.credit;
@@ -98,6 +100,33 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
     } catch (reason) {
       summaryMessage = reason instanceof Error ? reason.message : "Kontrollera konteringen.";
     }
+  }
+
+  function canBalanceOn(row: (typeof rows)[number]) {
+    return !(bank && row.id === 1) &&
+      !row.debitSek.trim() && !row.creditSek.trim() &&
+      accounts.some(account => account.account_number === row.accountNumber);
+  }
+
+  const balanceRows = hasAmountError || !diff ? [] : rows.filter(canBalanceOn);
+  const balanceSide = diff > 0 ? "creditSek" : "debitSek";
+  const balanceLabel = diff > 0 ? "kredit" : "debet";
+  const selectedBalanceRow = balanceRows.find(row => String(row.id) === balanceRowId);
+
+  function applyBalance() {
+    if (!selectedBalanceRow) return;
+
+    setRows(previous => {
+      const current = summarizeManualAmounts(previous);
+      if (current.errors.some(Boolean) || current.debit - current.credit !== diff) return previous;
+
+      return previous.map(row => row.id === selectedBalanceRow.id && canBalanceOn(row)
+        ? { ...row, [balanceSide]: money(Math.abs(diff)) }
+        : row);
+    });
+    setBalanceRowId("");
+    setError("");
+    summaryRef.current?.focus();
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -198,10 +227,32 @@ export function ManualJournalForm({ organizationId, accounts, requestKey, allowE
           </label>
         ) : <p>Inga lediga underlag i företaget. <Link href="/hub/dokument" className="underline">Öppna underlag</Link></p>
       )}
-      <div aria-live="polite" className="flex flex-wrap justify-end gap-4 border-y py-3 font-medium tabular-nums">
+      <div ref={summaryRef} tabIndex={-1} aria-live="polite" className="flex flex-wrap justify-end gap-4 border-y py-3 font-medium tabular-nums">
         <span>Debet {money(summary.debit)}</span><span>Kredit {money(summary.credit)}</span>
         <span className={hasAmountError ? "text-red-800" : balanced ? "text-emerald-800" : undefined}>{summaryMessage}</span>
       </div>
+      {!hasAmountError && diff !== 0 && (
+        balanceRows.length > 0 ? (
+          <div className="flex flex-wrap items-end gap-3">
+            <label>
+              Rad för differensen
+              <select className={field} value={selectedBalanceRow ? balanceRowId : ""}
+                onChange={event => setBalanceRowId(event.target.value)}>
+                <option value="">Välj rad</option>
+                {balanceRows.map(row => (
+                  <option key={row.id} value={String(row.id)}>
+                    Rad {rows.indexOf(row) + 1} · {row.accountNumber}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="rounded border px-3 py-2 disabled:opacity-50"
+              disabled={!selectedBalanceRow} onClick={applyBalance}>
+              Fyll i {money(Math.abs(diff))} kr i {balanceLabel}
+            </button>
+          </div>
+        ) : <p>Välj konto på en rad utan belopp för att fylla i differensen.</p>
+      )}
       {error && <p role="alert" className="text-red-800">{error}</p>}
       <button className="rounded bg-stone-900 px-4 py-2 text-white">{busy ? "Sparar…" : "Spara utkast för granskning"}</button>
     </fieldset>
