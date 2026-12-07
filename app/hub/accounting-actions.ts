@@ -25,7 +25,7 @@ import { logHubActivity, requireHubContext } from "@/src/lib/hub-server";
 import { bankReconciliationEnabled } from "@/src/lib/hub-bank-reconciliation-server";
 import { allowsManualEuServiceVat } from "@/src/lib/hub/runtime-environment";
 
-const euEnvironmentError = "Momsklassning för EU-tjänster är tillgänglig i lokal miljö och verifierad staging-Preview.";
+const euEnvironmentError = "Momsklassning för EU-tjänster är spärrad i den här miljön.";
 
 function requireAccountingRuntime() {
   if (!hubFeatureFlags.accounting || !hubFeatureFlags.safeMutations) {
