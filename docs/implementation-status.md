@@ -1,6 +1,38 @@
 # Implementeringsstatus: Hub-omstrukturering
 
-Senast uppdaterad 2026-12-01
+Senast uppdaterad 2026-12-07
+
+## Releasegenomgång 2026-12-07
+
+Kodkandidaten `eb31c0a` matchar den lokala grenen, öppna draft-PR #2 och det senaste klara Preview-bygget `dpl_EomsoxTem1EujF2w2RPLoAAKbtfZ`. Den visuella översikten är verifierad i Preview och konteringsbordets summering är verifierad lokalt. Kodkandidaten bedöms redo att användas i ett skyddat driftprov efter målval och verifierad schemainstallation. Ingen extern miljö skapades eller ändrades.
+
+I en ren Git-export passerade 153 projekttester, typkontroll, lint och Turbopack-produktionsbygge med fiktiv produktionsref och bokföringsflaggorna av. En separat appstart från samma export använde det lokala syntetiska projektet och båda skrivflaggorna av. Oinloggad åtkomst omdirigerades till login. Syntetiskt layoutprov var läsbart efter inloggning. Översikten visade förhandsläge utan länken till ny verifikation, direktbesök på registreringssidan saknade sparformulär och ett främmande företags A5 gav 404.
+
+Skrivskyddade assertionsprov i den lokala syntetiska databasen visade läsåtkomst till eget företags fem verifikationer, nekad läsning från annat företag, att ägaren saknar INSERT för pilotgodkännandet och att grundinställningen varken återaktiverar ett avstängt företag eller initierar ett icke godkänt företag. Den lokala databasen hade 33 registrerade migrationer men redan installerad RPC för sista kvittokopplingsmigrationen. Testet att tillämpa migrationen i en subtransaktion stannade på den befintliga funktionen och lämnade historiken oförändrad. Ren installation av den fulla 34-filerskedjan bekräftas därför i det valda driftprovet. Tidigare stagingprov dokumenterade 34 registrerade efter uppgradering, och inga nya migrationsfiler tillkom från `ff725cd` till `eb31c0a`. Lokala bokförings-, uttags- och återställningsprov återanvändes.
+
+Originalunderlag för 2026 är samlade och inga tidigare bokföringsposter ska flyttas enligt Altura Nova. Redovisningskälla och driftmål är fortfarande öppna. [Körplan och beslut](pilotbeslut-2026-11-28.md#körplan-för-första-driftprovet)
+
+## Systemdokumentation och förändringshistorik
+
+Första versionen följer syntetiska Workspace A5 från dokument till utkast, granskning, verifikation, rapporter och uttag. Regelbeteckningen `manual_journal_entry` version 1 finns på utkastet och verifikationen. Affärshändelsen lagrar momsklassning version 1. Uttaget innehåller skapande, underlagskoppling och godkännande som separata revisionshändelser. Bokföringen beläggs av verifikationsraden och postade statusfält. Git och den lokala migrationslistan belägger inte exakt körande mall-, app- och rapportversion vid bokföringen. Dokumentet anger vilka bevis som ska sparas vid framtida införanden. [Systemdokumentation](hub-systemdokumentation.md)
+
+## Lokalt företagsavgränsat uttagsprov
+
+Ett skrivskyddat uttag för Syntetisk räkenskapsstart gav fem verifikationer, 15 konteringsrader, huvudbok, resultat- och balansrapport, momsunderlag, två original och 15 revisionshändelser. A5 följdes via samma verifikations-ID till huvudbokens fyra rader, Workspace-originalet och 153,00 kr i ruta 21 samt 38,25 kr vardera i 30 och 48. Paketet lästes utanför Hubben, kontrollsummorna passerade och andra företags rader följde inte med. Systemdokumentation och daterad ändringshistorik finns i första version. Införandebevis från drift återstår. Altura Novas redovisningskälla för 2026 och Hubbens produktionsmål är öppna beslut. [Rutin och provutfall](pilotbeslut-2026-11-28.md#lokalt-uttagsprov-för-ett-företag)
+
+## Beslutsunderlag inför första skarpa pilot
+
+Pilotbeslutet innehåller nu verifierade funktioner, grindar före första skarpa verifikationen och separata beslut inför momsredovisning och bokslut. Uttagsbedömningen återanvände de lokala syntetiska proven för kvitto, verifikation, huvudbok, moms och återläsning. Koden granskades för befintliga uttagsfunktioner. Original kan hämtas och rapporterna läsas, och ett samlat läsbart företagsuttag med tillgänglig behandlingshistorik har provats lokalt. Första beslutet är produktionsmål och redovisningskälla för 2026. Inga nya poster eller driftändringar gjordes. [Pilotbeslut och uttagsbedömning](pilotbeslut-2026-11-28.md)
+
+## Avslutad UI-etapp och nästa steg
+
+Bokföringsöversikten (`c5d232b`) och summeringsåterkopplingen i konteringsbordet (`eb31c0a`) är klara för denna etapp. I Preview för `eb31c0a` verifierades den stylade översikten vid 1366 × 768. Vald period och hela **Återstår för perioden** syntes utan scrollning. Lokalt verifierades **Ny verifikation**, tomlägets vägledning och ett öres differens åt båda håll. Det lokala kedjeprovet bekräftade även sparande och återfinnande i rätt period. Den visuella Preview-kontrollen av knappen och konteringsbordet följer med till nästa prov med aktivt syntetiskt testföretag. Företagsstatus ändrades inte och PR #2 ligger kvar som utkast. [Preview](https://mitt-foretag-ogci912v0-albins-projects-f227b45c.vercel.app/hub/bokforing)
+
+Detta avslutar förbättringen av arbetsytans skal och den del av konteringsbordet som gäller summering, inom produktrevisionens etapper 1 och 2. Den bredare konteringsetappen har kvarstående acceptanspunkter, bland annat visuell Preview-kontroll, balansåtgärd och en fullständig tangentbordsgenomgång. Register, underlagslänkar och en begränsad rättelseväg finns redan från etapp 3. Kärnrapporter och flera moms- och avstämningsdelar finns också, med bankavstämning och aktiv periodlåsning fortsatt lokalt. Bokslut har enskilda syntetiska delprov. Hela bokslutsflödet återstår.
+
+Nästa uppgift enligt **Nästa konkreta steg** nedan är att ta ställning till [pilotbeslutet](pilotbeslut-2026-11-28.md) och dokumentera kvarstående verksamhetsbeslut och grindkontroller. Därefter följer de öppna arkitekturbesluten före bredare omstrukturering. [Färdplanen](product-vision-and-roadmap.md) och den lokala produktrevisionen behåller sina respektive etappordningar.
+
+Altura Nova är första driftprovet inom den föreslagna pilotramen för enskild firma med bokslutsmetoden och SEK. Långsiktigt ska Hubben stödja bokföring oavsett svensk företagsform. Det tekniskt verifierade EU-flödet i staging behöver ett separat verksamhetsbeslut före skarp användning.
 
 ## Bokföringsöversiktens arbetsyta
 

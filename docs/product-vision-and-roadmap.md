@@ -111,6 +111,8 @@ ska stoppa okända, motsägelsefulla eller ofullständiga uppgifter.
 Fritext, dokumenttolkning eller AI får bara bli framtida hjälpmedel runt den
 direkta konteringen; de får aldrig ersätta den eller bokföra självständigt.
 
+Altura Nova är första driftprovet inom den avgränsade [bokföringspiloten](pilotbeslut-2026-11-28.md). Stöd oavsett svensk företagsform hör till den fortsatta arkitekturetappen. Pilotens beslut och grindkontroller gäller före skarp aktivering.
+
 Varje steg ska kunna pilotverifieras isolerat. Produktionsdata och
 produktionsprojekt får inte användas som testmiljö.
 
