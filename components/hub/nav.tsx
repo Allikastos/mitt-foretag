@@ -12,7 +12,7 @@ import {
 } from "@/src/lib/hub/navigation";
 
 const linkClassName =
-  "flex min-h-11 items-center rounded-[1.05rem] px-4 py-2.5 text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--hub-panel-active)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hub-panel)]";
+  "altura-menu-link flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium";
 
 function NavLink({
   item,
@@ -35,7 +35,7 @@ function NavLink({
       title={compact ? item.label : undefined}
       className={`${linkClassName} ${
         active
-          ? "bg-[var(--hub-panel-active)] text-[var(--hub-panel-active-text)] shadow-[0_14px_28px_-24px_rgba(255,255,255,0.45)]"
+          ? "bg-[var(--hub-panel-active)] font-semibold text-[var(--hub-panel-active-text)] [box-shadow:inset_3px_0_currentColor]"
           : "text-[var(--hub-panel-muted)] hover:bg-[var(--hub-panel-hover)] hover:text-[var(--hub-panel-contrast)]"
       }`}
     >
@@ -46,7 +46,7 @@ function NavLink({
       ) : (
         <>
           <span>{item.label}</span>
-          <span aria-hidden="true" className="ml-auto text-[var(--hub-panel-subtle)]">
+          <span aria-hidden="true" className="altura-menu-arrow ml-auto">
             →
           </span>
         </>
@@ -86,7 +86,7 @@ export function HubNav({
   }
 
   return (
-    <nav className="space-y-2" aria-label="Hubbnavigering">
+    <nav className="space-y-1" aria-label="Hubbnavigering">
       {hubNavAreas.map((area) => {
         const isActive = isHubAreaActive(pathname, area);
         const isExpanded = !collapsedAreas.includes(area.id);
@@ -95,10 +95,8 @@ export function HubNav({
         return (
           <section
             key={area.id}
-            className={`rounded-[1.2rem] border px-1.5 py-1.5 transition ${
-              isActive
-                ? "border-[color:var(--hub-panel-border)] bg-[var(--hub-panel-hover)]"
-                : "border-transparent"
+            className={`rounded-xl border p-1 ${
+              isActive ? "border-[color:var(--hub-panel-border)]" : "border-transparent"
             }`}
           >
             <button
@@ -112,7 +110,7 @@ export function HubNav({
                     : [...current, area.id],
                 )
               }
-              className="flex min-h-10 w-full items-center rounded-[0.9rem] px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--hub-panel-subtle)] outline-none transition hover:text-[var(--hub-panel-contrast)] focus-visible:ring-2 focus-visible:ring-[var(--hub-panel-active)]"
+              className="hub-nav-group flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--hub-panel-subtle)] hover:bg-[var(--hub-panel-hover)] hover:text-[var(--hub-panel-contrast)]"
             >
               <span>{area.label}</span>
               <span aria-hidden="true" className="ml-auto text-base leading-none">

@@ -2,6 +2,13 @@
 
 Senast uppdaterad 2026-12-08
 
+## Lokalt designprov för startsidan och bokföringsöversikten 2026-12-08
+
+- Startsidan behåller webbstudions erbjudande och huvudsakliga kontaktväg. Ett beskuret exempel från den lokala Hubben visar en förhandsversion med syntetiska data.
+- Hubben använder en ljus Nova-meny med bläckindigo som standard. Grafit finns kvar i temaväljaren. Bokföringsöversikten visar Ny verifikation, vald period och hela Återstår för perioden utan scrollning i Chrome vid 1366 × 768 och 390 × 844. Ingen horisontell scrollning uppstod vid 390 px.
+- I Chrome verifierades aktiv Hub-länk, indigo som synligt tabbfokus, ljus indigo vid menyhover och 3 px pilrörelse. Mobilmenyn kunde öppnas med Enter och stängas med Escape, som flyttade fokus tillbaka till menyknappen. Rörelse stängs av i CSS för minskad rörelse. Kontrast enligt WCAG-beräkningen är 10,25:1 för vitt mot huvudaccenten, 14,38:1 för grafit mot varmvit, och 8,52:1 för indigo mot den ljusa hoverfärgen.
+- Riktad lint och typkontroll passerade. Ändringen omfattar presentation och navigation. Bokföringslogik, databasschema och driftmiljöer berördes inte.
+
 ## Kundfaktura och hel inbetalning för AB 2026-12-08
 
 - **Flöde.** Piloten använder Hubbens befintliga fakturautkast, fakturanummer och PDF. Från en slutförd svensk faktura i SEK med 25 procent moms skapas ett separat konteringsutkast för granskning. En senare hel inbetalning använder samma faktura-ID och går genom samma kö. Databasen sätter fakturans status Betald och sparar betalningsdatum i samma transaktion som betalningsverifikationen. Den gamla statusåtgärden och direkta databasskrivningar kan inte markera AB-fakturan som betald.

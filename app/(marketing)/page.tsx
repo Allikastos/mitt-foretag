@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ContactForm } from "@/components/contact-form";
 import { WebsitePreview } from "@/components/marketing/website-preview";
@@ -29,38 +30,41 @@ const faqs = [
 export default function HomePage() {
   return (
     <>
-      <section className="overflow-hidden pb-16 pt-10 md:pb-24 md:pt-16">
+      <section className="border-b border-[#e2e1e9] bg-[var(--altura-paper)] pb-12 pt-9 text-[var(--altura-graphite)] sm:py-16 lg:py-20">
         <SectionContainer>
-          <div className="grid items-center gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16">
-            <div className="rise-in max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#173f35]/12 bg-white/60 px-4 py-2 text-xs font-semibold tracking-[0.13em] text-[#436357] uppercase">
-                <span className="h-2 w-2 rounded-full bg-[#e86f44]" /> Din personliga webbstudio
-              </div>
-              <h1 className="mt-7 text-5xl font-semibold leading-[0.95] tracking-[-0.065em] text-[#173f35] text-balance md:text-7xl lg:text-[5.2rem]">
-                Professionella hemsidor för småföretag <span className="text-[#e86f44]">– till fast pris</span>
+          <div className="grid items-center gap-9 lg:grid-cols-[1.04fr_0.96fr] lg:gap-10 xl:gap-14">
+            <div className="max-w-2xl">
+              <p className="text-sm font-semibold text-[var(--altura-indigo)]">Din personliga webbstudio</p>
+              <h1 className="mt-4 max-w-[13ch] text-[clamp(2.5rem,5.5vw,4.35rem)] font-semibold leading-[1.02] tracking-[-0.06em]">
+                Professionella hemsidor för småföretag <span className="text-[var(--altura-indigo)]">– till fast pris</span>
               </h1>
-              <p className="mt-7 max-w-xl text-lg leading-8 text-[#5c6d65] md:text-xl">
+              <p className="mt-5 max-w-[39ch] text-base leading-relaxed text-[var(--altura-ink-muted)] sm:text-lg">
                 Jag bygger moderna, snabba och mobilanpassade företagshemsidor med personlig kontakt genom hela processen.
               </p>
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <Link href="/kontakt" className="inline-flex items-center justify-center rounded-full bg-[#e86f44] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_20px_35px_-20px_rgba(156,66,35,.7)] transition hover:-translate-y-0.5 hover:bg-[#d95f35]">Få ett kostnadsfritt förslag <span aria-hidden="true" className="ml-2">→</span></Link>
-                <Link href="/exempel" className="inline-flex items-center justify-center rounded-full border border-[#173f35]/15 bg-white/55 px-6 py-3.5 text-sm font-semibold text-[#173f35] transition hover:bg-white">Se exempel</Link>
-              </div>
-              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#5c6d65]">
-                <span>Fast pris</span><span>Mobilanpassat</span><span>Personlig kontakt</span>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link href="/kontakt" className="altura-menu-link inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--altura-indigo)] px-5 text-sm font-semibold text-white hover:bg-[#292e63]">
+                  Få ett kostnadsfritt förslag <span aria-hidden="true" className="altura-menu-arrow">→</span>
+                </Link>
+                <Link href="/exempel" className="altura-menu-link inline-flex min-h-12 items-center rounded-full border border-[#d1d2e0] bg-white px-5 text-sm font-semibold text-[var(--altura-indigo)] hover:bg-[var(--altura-indigo-light)]">Se exempel</Link>
               </div>
             </div>
 
-            <div className="rise-in relative [animation-delay:120ms]">
-              <div className="absolute -right-14 -top-10 h-48 w-48 rounded-full bg-[#e86f44]/18 blur-2xl" />
-              <div className="relative rotate-[1.5deg]">
-                <WebsitePreview {...demoProjects[0]} />
-              </div>
-              <div className="absolute -bottom-7 -left-3 max-w-[15rem] -rotate-2 rounded-[1.25rem] border border-[#173f35]/10 bg-[#fffdf8] p-4 shadow-xl shadow-[#173f35]/10 md:-left-8">
-                <p className="text-xs font-bold tracking-[0.15em] text-[#e86f44] uppercase">Byggd för mobilen</p>
-                <p className="mt-2 text-sm leading-6 text-[#51635a]">Tydlig, snabb och enkel att kontakta från första besöket.</p>
-              </div>
-            </div>
+            <figure className="min-w-0 rounded-3xl bg-[var(--altura-indigo-light)] p-3 sm:p-5">
+              <figcaption className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-[var(--altura-indigo)] sm:mb-4">
+                <span className="text-sm font-semibold">Altura Nova Hub</span>
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-medium">Förhandsversion</span>
+              </figcaption>
+              <Image
+                src="/bilder/hub-bokforing-forhandsversion.jpg"
+                alt="Bokföringsöversikten med Ny verifikation och en checklista för den valda perioden."
+                width={1026}
+                height={448}
+                sizes="(min-width: 1024px) 480px, 90vw"
+                preload
+                className="h-auto w-full rounded-xl border border-[#dcdce7] bg-white"
+              />
+              <p className="mt-3 px-1 text-sm leading-5 text-[var(--altura-ink-muted)]">Bokföringsöversikten med syntetiska exempeldata.</p>
+            </figure>
           </div>
         </SectionContainer>
       </section>

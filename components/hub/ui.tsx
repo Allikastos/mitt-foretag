@@ -6,19 +6,25 @@ export function HubShell({
   title,
   description,
   actions,
+  compact = false,
 }: PropsWithChildren<{
   title: string;
   description?: string;
   actions?: React.ReactNode;
+  compact?: boolean;
 }>) {
   return (
-    <section className="space-y-6">
-      <div className="flex flex-col gap-4 rounded-[1.7rem] border border-black/8 bg-[var(--hub-card)] p-6 shadow-[0_20px_52px_-44px_rgba(0,0,0,0.16)] md:flex-row md:items-end md:justify-between md:p-7">
+    <section className={compact ? "space-y-4" : "space-y-6"}>
+      <div className={`flex flex-col border border-black/8 bg-[var(--hub-card)] md:flex-row md:items-end md:justify-between ${
+        compact ? "gap-3 rounded-2xl p-4 sm:p-5" : "gap-4 rounded-[1.7rem] p-6 shadow-[0_20px_52px_-44px_rgba(0,0,0,0.16)] md:p-7"
+      }`}>
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-[var(--hub-accent-strong)]">
             Altura Nova Hub
           </p>
-          <h1 className="mt-3 text-[1.8rem] font-semibold tracking-[-0.04em] text-[var(--hub-text)] md:text-[2.15rem]">
+          <h1 className={`font-semibold tracking-[-0.04em] text-[var(--hub-text)] ${
+            compact ? "mt-1 text-[1.6rem] leading-tight sm:text-[2rem]" : "mt-3 text-[1.8rem] md:text-[2.15rem]"
+          }`}>
             {title}
           </h1>
           {description ? (
@@ -51,11 +57,23 @@ export function StatCard({
   label,
   value,
   hint,
+  compact = false,
 }: {
   label: string;
   value: string | number;
   hint?: string;
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 rounded-xl border border-black/8 bg-[var(--hub-card)] p-3 sm:p-4">
+        <p className="text-sm font-semibold text-[var(--hub-text)]">{label}</p>
+        <p className="text-right text-xl font-semibold tabular-nums text-[var(--hub-accent-strong)]">{value}</p>
+        {hint && <p className="text-xs text-[var(--hub-muted)]">{hint}</p>}
+      </div>
+    );
+  }
+
   return (
     <HubCard>
       <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--hub-accent-strong)]">

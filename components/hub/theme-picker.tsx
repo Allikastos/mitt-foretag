@@ -7,10 +7,10 @@ const themeSwatches: Record<
   HubTheme,
   { panel: string; accent: string; surface: string }
 > = {
-  nova: { panel: "#111111", accent: "#C6A15B", surface: "#F0EDE4" },
+  nova: { panel: "#FFFFFF", accent: "#353B78", surface: "#F7F6F2" },
   forest: { panel: "#245B37", accent: "#C9E979", surface: "#D8EBC8" },
   coast: { panel: "#075985", accent: "#8FD3E8", surface: "#CCECF4" },
-  graphite: { panel: "#4B4A45", accent: "#D7CDBA", surface: "#DED8CB" },
+  graphite: { panel: "#202523", accent: "#D7CDBA", surface: "#DED8CB" },
 };
 
 function isHubTheme(value: string): value is HubTheme {

@@ -9,28 +9,48 @@
   --muted: #65706a;
   --primary: #173f35;
   --accent: #e86f44;
+  --altura-indigo: #353b78;
+  --altura-indigo-light: #e8e9f8;
+  --altura-paper: #f7f6f2;
+  --altura-graphite: #202523;
+  --altura-ink-muted: #505752;
   --hub-page-bg: radial-gradient(circle at top, #f7f4eb 0%, #f0ede4 42%, #ebe7dc 100%);
 }
 
 [data-hub-theme] {
-  --hub-page-bg: radial-gradient(circle at top, #f7f4eb 0%, #f0ede4 42%, #ebe7dc 100%);
-  --hub-panel: #111111;
+  --hub-page-bg: var(--altura-paper);
+  --hub-panel: var(--altura-indigo);
   --hub-panel-contrast: #ffffff;
-  --hub-panel-muted: rgba(255, 255, 255, 0.72);
-  --hub-panel-subtle: rgba(255, 255, 255, 0.38);
-  --hub-panel-border: rgba(255, 255, 255, 0.12);
-  --hub-panel-hover: rgba(255, 255, 255, 0.1);
-  --hub-panel-active: #ffffff;
-  --hub-panel-active-text: #111111;
+  --hub-panel-muted: #e8e9f8;
+  --hub-panel-subtle: #d3d5eb;
+  --hub-panel-border: #b6b9dc;
+  --hub-panel-hover: #484f90;
+  --hub-panel-active: var(--altura-indigo-light);
+  --hub-panel-active-text: var(--altura-indigo);
+  --hub-nav-focus: var(--altura-indigo);
   --hub-card: #ffffff;
-  --hub-card-soft: #fbfbf9;
-  --hub-text: #0b0b0c;
-  --hub-muted: #6b6b6b;
-  --hub-subtle: #8a8a8a;
-  --hub-accent: #c6a15b;
-  --hub-accent-strong: #8a6a2f;
-  --hub-input: #f7f7f5;
-  --hub-chip: #f1efe8;
+  --hub-card-soft: #f7f6f2;
+  --hub-text: var(--altura-graphite);
+  --hub-muted: var(--altura-ink-muted);
+  --hub-subtle: #626963;
+  --hub-accent: var(--altura-indigo);
+  --hub-accent-strong: var(--altura-indigo);
+  --hub-input: #f7f6f2;
+  --hub-chip: var(--altura-indigo-light);
+}
+
+[data-hub-theme]:not([data-hub-theme="nova"]) .hub-navigation-panel {
+  --hub-nav-focus: var(--altura-indigo-light);
+}
+
+[data-hub-theme="nova"] .hub-navigation-panel {
+  --hub-panel: #ffffff;
+  --hub-panel-contrast: var(--altura-graphite);
+  --hub-panel-muted: var(--altura-ink-muted);
+  --hub-panel-subtle: #626963;
+  --hub-panel-border: #dcdce7;
+  --hub-panel-hover: var(--altura-indigo-light);
+  --hub-nav-focus: var(--altura-indigo);
 }
 
 [data-hub-theme="forest"] {
@@ -75,9 +95,9 @@
 
 [data-hub-theme="graphite"] {
   --hub-page-bg: radial-gradient(circle at top left, #f6f3ed 0%, #ded8cb 46%, #c8c1b3 100%);
-  --hub-panel: #4b4a45;
+  --hub-panel: var(--altura-graphite);
   --hub-panel-muted: rgba(248, 244, 236, 0.78);
-  --hub-panel-subtle: rgba(248, 244, 236, 0.46);
+  --hub-panel-subtle: rgba(248, 244, 236, 0.74);
   --hub-panel-border: rgba(248, 244, 236, 0.2);
   --hub-panel-hover: rgba(248, 244, 236, 0.14);
   --hub-panel-active: #f3eee4;
@@ -95,6 +115,41 @@
 
 .hub-theme-surface {
   background: var(--hub-page-bg);
+}
+
+/* Menu links fill their row. The active marker and focus ring are independent. */
+.altura-menu-link,
+.hub-nav-group {
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.altura-menu-link:focus-visible,
+.hub-nav-group:focus-visible,
+.hub-navigation-panel :is(button, a, select):focus-visible {
+  outline: 2px solid var(--nav-focus, var(--hub-nav-focus, var(--altura-indigo)));
+  outline-offset: 3px;
+}
+
+.altura-menu-arrow {
+  display: inline-block;
+  flex: none;
+  transition: transform 160ms ease;
+}
+
+.altura-menu-link:is(:hover, :focus-visible) .altura-menu-arrow {
+  transform: translateX(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .altura-menu-link,
+  .altura-menu-arrow,
+  .hub-nav-group {
+    transition: none;
+  }
+  .altura-menu-link:is(:hover, :focus-visible) .altura-menu-arrow {
+    transform: none;
+  }
 }
 
 @theme inline {

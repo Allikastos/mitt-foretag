@@ -102,51 +102,54 @@ export default async function HubAccountingPage({ searchParams }: {
 
   return (
     <HubShell
+      compact
       title="Bokföring – förhandsversion"
       actions={(
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {canPersist && (
-            <Link className="rounded-full bg-[var(--hub-panel)] px-4 py-2.5 font-semibold text-[var(--hub-panel-contrast)] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hub-accent-strong)]" href="/hub/bokforing/ny">
-              {isAb ? "Ny öppningsbalans" : "Ny verifikation"}
+            <Link className="altura-menu-link inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--hub-panel)] px-4 py-2 font-semibold text-[var(--hub-panel-contrast)] hover:bg-[var(--hub-panel-hover)]" href="/hub/bokforing/ny">
+              <span aria-hidden="true">+</span> {isAb ? "Ny öppningsbalans" : "Ny verifikation"}
             </Link>
           )}
           {isAb && <Link className="underline" href="/hub/bokforing/leverantorsfakturor">Leverantörsfakturor</Link>}
-          <Link className="underline" href="/hub/bokforing/verifikationer">Verifikationsregister</Link>
+          <Link className="altura-menu-link inline-flex min-h-11 items-center rounded-lg border border-black/12 px-3 font-medium text-[var(--hub-accent-strong)] hover:bg-[var(--hub-chip)]" href="/hub/bokforing/verifikationer">Verifikationsregister</Link>
         </div>
       )}
     >
       {selectedPeriod && (
-        <HubCard>
-          <section aria-labelledby="period-checklist" className="space-y-4">
-            <h2 id="period-checklist" className="text-lg font-semibold">Återstår för perioden</h2>
-            <form action="/hub/bokforing" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm sm:flex sm:flex-wrap sm:gap-3">
-              <label htmlFor="accounting-period" className="col-span-2">Välj period</label>
-              <select id="accounting-period" key={selectedPeriod.id} name="period" defaultValue={selectedPeriod.id} className="min-w-0 rounded border p-2 text-xs max-[359px]:col-span-2 sm:text-sm">
-                {overview.periods.map((period) => (
-                  <option key={period.id} value={period.id}>{period.starts_on}–{period.ends_on} · {periodStatusLabels[period.status]}</option>
-                ))}
-              </select>
-              <button className="rounded border px-2 py-2 text-xs max-[359px]:justify-self-start sm:px-3 sm:text-sm">Visa period</button>
-            </form>
+        <div className="rounded-2xl border border-black/8 bg-[var(--hub-card)] p-4 sm:p-5">
+          <section aria-labelledby="period-checklist" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <h2 id="period-checklist" className="text-lg font-semibold tracking-tight">Återstår för perioden</h2>
+              <form action="/hub/bokforing" className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm sm:flex sm:w-auto sm:flex-wrap">
+                <label htmlFor="accounting-period" className="col-span-2 text-xs font-medium text-[var(--hub-muted)]">Välj period</label>
+                <select id="accounting-period" key={selectedPeriod.id} name="period" defaultValue={selectedPeriod.id} className="altura-menu-link min-w-0 rounded-lg border border-black/15 bg-[var(--hub-input)] px-2 py-2 text-xs max-[359px]:col-span-2 sm:text-sm">
+                  {overview.periods.map((period) => (
+                    <option key={period.id} value={period.id}>{period.starts_on}–{period.ends_on} · {periodStatusLabels[period.status]}</option>
+                  ))}
+                </select>
+                <button className="altura-menu-link rounded-lg border border-black/15 px-2 py-2 text-xs font-medium hover:bg-[var(--hub-chip)] max-[359px]:justify-self-start sm:px-3 sm:text-sm">Visa period</button>
+              </form>
+            </div>
             <dl className="grid gap-2 text-sm sm:grid-cols-3 sm:gap-3">
-              <div className="rounded-xl bg-[var(--hub-card-soft)] p-3">
+              <div className="rounded-xl border border-black/8 bg-[var(--hub-card-soft)] px-3 py-2 sm:p-3">
                 <dt className="font-semibold">Öppna utkast</dt>
                 <dd>{openDrafts.length === 0 ? "Inget återstår" : openDrafts.length === 1 ? "1 öppet utkast" : `${openDrafts.length} öppna utkast`}</dd>
-                <dd><Link className="underline" href={`/hub/bokforing?period=${selectedPeriod.id}#period-drafts`}>Visa öppna utkast</Link></dd>
+                <dd><Link className="altura-menu-link font-medium text-[var(--hub-accent-strong)] underline decoration-[color:var(--hub-accent-strong)]/40 underline-offset-2" href={`/hub/bokforing?period=${selectedPeriod.id}#period-drafts`}>Visa öppna utkast</Link></dd>
               </div>
-              <div className="rounded-xl bg-[var(--hub-card-soft)] p-3">
+              <div className="rounded-xl border border-black/8 bg-[var(--hub-card-soft)] px-3 py-2 sm:p-3">
                 <dt className="font-semibold">Momsavvikelser</dt>
                 <dd>{vatIssues === null ? "Kontrollen är inte tillgänglig här" : vatIssues === 0 ? "Inget återstår" : `${vatIssues} att kontrollera`}</dd>
-                {vatIssues !== null && <dd><Link className="underline" href={`/hub/rapporter/moms?${dateQuery}`}>Visa momsunderlag</Link></dd>}
+                {vatIssues !== null && <dd><Link className="altura-menu-link font-medium text-[var(--hub-accent-strong)] underline decoration-[color:var(--hub-accent-strong)]/40 underline-offset-2" href={`/hub/rapporter/moms?${dateQuery}`}>Visa momsunderlag</Link></dd>}
               </div>
-              <div className="rounded-xl bg-[var(--hub-card-soft)] p-3">
+              <div className="rounded-xl border border-black/8 bg-[var(--hub-card-soft)] px-3 py-2 sm:p-3">
                 <dt className="font-semibold">Bankavstämning · 1930</dt>
                 <dd>{!bank ? "Kontrollen är inte tillgänglig här"
                   : !bankDetail ? "Kontoutdrag saknas"
                   : bankDetail.unmatchedBank.length || bankDetail.unmatchedLedger.length
                     || bankDetail.openingDifference || bankDetail.closingDifference || bankDetail.bankRowDifference
                     ? "Avstämning återstår" : "Inget återstår"}</dd>
-                {bank && <dd><Link className="underline" href={bankHref}>Visa bankavstämning</Link></dd>}
+                {bank && <dd><Link className="altura-menu-link font-medium text-[var(--hub-accent-strong)] underline decoration-[color:var(--hub-accent-strong)]/40 underline-offset-2" href={bankHref}>Visa bankavstämning</Link></dd>}
               </div>
             </dl>
             {canLockPeriod && selectedPeriod.status === "open" && (
@@ -168,7 +171,7 @@ export default async function HubAccountingPage({ searchParams }: {
               </div>
             )}
           </section>
-        </HubCard>
+        </div>
       )}
 
       {!overview.runtimeEnabled ? (
@@ -220,11 +223,11 @@ export default async function HubAccountingPage({ searchParams }: {
         </HubCard>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Att granska" value={overview.stats.needsReview} hint="utkast" />
-        <StatCard label="Godkända" value={overview.stats.readyToPost} hint="redo att bokföra" />
-        <StatCard label="Bokförda" value={overview.stats.posted} hint="verifikationer" />
-        <StatCard label="Öppna" value={overview.stats.openPeriods} hint="perioder" />
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+        <StatCard compact label="Att granska" value={overview.stats.needsReview} hint="utkast" />
+        <StatCard compact label="Godkända" value={overview.stats.readyToPost} hint="redo att bokföra" />
+        <StatCard compact label="Bokförda" value={overview.stats.posted} hint="verifikationer" />
+        <StatCard compact label="Öppna" value={overview.stats.openPeriods} hint="perioder" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
@@ -242,34 +245,38 @@ export default async function HubAccountingPage({ searchParams }: {
               const lines = draftLines(draft.lines_json);
               return (
                 <article id={draft.id} key={draft.id} className="rounded-[1.3rem] border border-black/8 bg-[var(--hub-card-soft)] p-4">
-                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div>
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2">
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium text-[var(--hub-text)]">{event ? accountingEventLabel(event.event_type) : "Konteringsutkast"}</p>
                         <StatusBadge tone={accountingStatusTone(draft.status)}>{accountingStatusLabel(draft.status)}</StatusBadge>
                       </div>
-                      <p className="mt-2 text-sm text-[var(--hub-muted)]">{event ? `${descriptionFromFacts(event.facts, event.event_type === "manual_journal_entry" ? draft.explanation ?? "Manuell kontering" : undefined)} · ${formatMinor(event.amount_minor)}` : draft.explanation ?? "Underlag saknas"}</p>
+                      <p className="mt-2 text-sm text-[var(--hub-muted)]">{event ? descriptionFromFacts(event.facts, event.event_type === "manual_journal_entry" ? draft.explanation ?? "Manuell kontering" : undefined) : draft.explanation ?? "Underlag saknas"}</p>
                       {lines.length ? (
                         <details className="mt-3 text-sm text-[var(--hub-muted)]">
                           <summary className="cursor-pointer font-medium text-[var(--hub-text)]">Visa konteringsrader ({lines.length})</summary>
                           <div className="mt-2 grid gap-1 rounded-xl bg-white/60 p-3 font-mono text-xs">
                             {lines.map((line, index) => (
-                              <p key={`${line.accountNumber}-${line.side}-${index}`}>
-                                {line.accountNumber} · {line.side === "debit" ? "Debet" : "Kredit"} {formatMinor(line.amountMinor)}
+                              <p className="flex justify-between gap-2 tabular-nums" key={`${line.accountNumber}-${line.side}-${index}`}>
+                                <span>{line.accountNumber} · {line.side === "debit" ? "Debet" : "Kredit"}</span>
+                                <span className="whitespace-nowrap text-right">{formatMinor(line.amountMinor)}</span>
                               </p>
                             ))}
                           </div>
                         </details>
                       ) : null}
                     </div>
-                    <DraftWorkflowActions
-                      draftId={draft.id}
-                      organizationId={overview.organization.id}
-                      status={draft.status}
-                      canApprove={isConfigured && overview.permissions.canApproveDraft}
-                      canPost={isConfigured && overview.permissions.canPostJournal}
-                      canPostDirectly={event?.event_type === "manual_journal_entry" && !(event.facts && typeof event.facts === "object" && ("reversesJournalEntryId" in event.facts || "bankTransactionId" in event.facts)) && draft.created_by === directPostingUserId}
-                    />
+                    <p className="text-right text-sm font-semibold whitespace-nowrap tabular-nums">{event && formatMinor(event.amount_minor)}</p>
+                    <div className="col-span-2">
+                      <DraftWorkflowActions
+                        draftId={draft.id}
+                        organizationId={overview.organization.id}
+                        status={draft.status}
+                        canApprove={isConfigured && overview.permissions.canApproveDraft}
+                        canPost={isConfigured && overview.permissions.canPostJournal}
+                        canPostDirectly={event?.event_type === "manual_journal_entry" && !(event.facts && typeof event.facts === "object" && ("reversesJournalEntryId" in event.facts || "bankTransactionId" in event.facts)) && draft.created_by === directPostingUserId}
+                      />
+                    </div>
                   </div>
                 </article>
               );

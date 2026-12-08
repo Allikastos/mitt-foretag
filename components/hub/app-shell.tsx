@@ -113,7 +113,7 @@ export function HubAppShell({
   return (
     <div className="flex flex-col gap-4 lg:flex-row">
       <aside className="lg:hidden">
-        <div className="rounded-[1.5rem] border border-[color:var(--hub-panel-border)] bg-[var(--hub-panel)] px-4 py-3 text-[var(--hub-panel-contrast)] shadow-[0_22px_60px_-48px_rgba(0,0,0,0.55)]">
+        <div className="hub-navigation-panel rounded-2xl border border-[color:var(--hub-panel-border)] bg-[var(--hub-panel)] px-4 py-3 text-[var(--hub-panel-contrast)] shadow-[0_22px_60px_-48px_rgba(0,0,0,0.55)]">
           <div className="flex min-h-12 items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--hub-accent)]">
@@ -180,10 +180,10 @@ export function HubAppShell({
 
       <aside
         className={`hidden lg:sticky lg:top-6 lg:block lg:h-[calc(100vh-3rem)] lg:self-start ${
-          isVisuallyCollapsed ? "lg:w-[5.75rem]" : "lg:w-[16.75rem] xl:w-[18.5rem]"
+          isVisuallyCollapsed ? "lg:w-[5.75rem]" : "lg:w-[15rem] xl:w-[16.5rem]"
         }`}
       >
-        <div className="relative h-full">
+        <div className="hub-navigation-panel relative h-full">
           <button
             type="button"
             onClick={handleToggle}
@@ -196,8 +196,8 @@ export function HubAppShell({
             {isVisuallyCollapsed ? ">" : "<"}
           </button>
 
-          <div className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain rounded-[2rem] border border-[color:var(--hub-panel-border)] bg-[var(--hub-panel)] p-5 text-[var(--hub-panel-contrast)] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.55)] md:p-6">
-            <div className={isVisuallyCollapsed ? "pr-12" : "pr-16"}>
+          <div className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain rounded-2xl border border-[color:var(--hub-panel-border)] bg-[var(--hub-panel)] p-4 text-[var(--hub-panel-contrast)] shadow-[0_12px_36px_-30px_rgba(32,37,35,0.36)]">
+            <div className={isVisuallyCollapsed ? "pr-12" : "pr-10"}>
               <p className="text-xs font-medium uppercase tracking-[0.24em] text-[var(--hub-accent)]">
                 Hub
               </p>
@@ -210,10 +210,10 @@ export function HubAppShell({
                 </div>
               ) : (
                 <>
-                  <h1 className="mt-4 text-[1.7rem] font-semibold tracking-[-0.045em] text-[var(--hub-panel-contrast)]">
+                  <h1 className="mt-3 text-xl font-semibold tracking-[-0.045em] text-[var(--hub-panel-contrast)]">
                     {organizationName}
                   </h1>
-                  <p className="mt-4 text-sm leading-6 text-[var(--hub-panel-muted)]">
+                  <p className="mt-2 break-words text-xs leading-5 text-[var(--hub-panel-muted)]">
                     Inloggad som {userEmail} med rollen {membershipRoleLabel}.
                   </p>
                   <p className="mt-2 text-xs leading-5 text-[var(--hub-panel-muted)]">
@@ -223,7 +223,7 @@ export function HubAppShell({
               )}
             </div>
 
-            <div className="mt-8 flex-1">
+            <div className="mt-5 flex-1">
               <HubNav isCollapsed={isVisuallyCollapsed} />
               {isVisuallyCollapsed ? null : (
                 <div className="mt-5 border-t border-[color:var(--hub-panel-border)] pt-5">
@@ -238,7 +238,7 @@ export function HubAppShell({
               )}
             </div>
 
-            <div className="mt-8 border-t border-[color:var(--hub-panel-border)] pt-5">
+            <div className="mt-5 border-t border-[color:var(--hub-panel-border)] pt-5">
               {isVisuallyCollapsed ? (
                 <div className="space-y-2">
                   <a
