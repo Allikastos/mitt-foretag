@@ -142,6 +142,22 @@ export function assessHubEnvironment(
   };
 }
 
+export function allowsManualEuServiceVat(env: EnvironmentInput) {
+  const { valid, runtimeEnvironment, dataEnvironment } = assessHubEnvironment(env);
+  if (!valid) return false;
+
+  if (runtimeEnvironment === "production") {
+    return dataEnvironment === "production" &&
+      (!env.VERCEL_ENV || env.VERCEL_ENV === "production") &&
+      env.NEXT_PUBLIC_SUPABASE_URL?.startsWith("https://") === true;
+  }
+  if (env.VERCEL_ENV === "production") return false;
+
+  return dataEnvironment === "local" ||
+    (runtimeEnvironment === "preview" && dataEnvironment === "test" &&
+      env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") === "https://jtposcdefsmromnouald.supabase.co");
+}
+
 export function assertSafeHubEnvironment(env: EnvironmentInput) {
   const assessment = assessHubEnvironment(env);
 

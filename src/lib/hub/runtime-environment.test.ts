@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  allowsManualEuServiceVat,
   assertSafeHubFeatureConfiguration,
   assertSafeHubEnvironment,
   assessHubEnvironment,
@@ -9,6 +10,32 @@ import {
 
 const TEST_REF = "testproject1234567890";
 const PROD_REF = "prodproject1234567890";
+
+test("manual EU VAT accepts local, verified staging Preview and verified production", () => {
+  const staging = environment({
+    VERCEL_ENV: "preview",
+    NEXT_PUBLIC_HUB_RUNTIME_ENVIRONMENT: "preview",
+    NEXT_PUBLIC_HUB_DATA_ENVIRONMENT: "test",
+    NEXT_PUBLIC_SUPABASE_URL: "https://jtposcdefsmromnouald.supabase.co",
+  });
+  assert.equal(allowsManualEuServiceVat(environment()), true);
+  assert.equal(allowsManualEuServiceVat(staging), true);
+  assert.equal(allowsManualEuServiceVat({ ...staging, NEXT_PUBLIC_SUPABASE_URL: "http://jtposcdefsmromnouald.supabase.co" }), false);
+  assert.equal(allowsManualEuServiceVat({ ...staging, NEXT_PUBLIC_SUPABASE_URL: `https://${TEST_REF}.supabase.co` }), false);
+  assert.equal(allowsManualEuServiceVat({ ...staging, NEXT_PUBLIC_HUB_PRODUCTION_SUPABASE_PROJECT_REF: undefined }), false);
+  assert.equal(allowsManualEuServiceVat({ ...staging, VERCEL_ENV: "production" }), false);
+  const production = environment({
+    VERCEL_ENV: "production",
+    NEXT_PUBLIC_HUB_RUNTIME_ENVIRONMENT: "production",
+    NEXT_PUBLIC_HUB_DATA_ENVIRONMENT: "production",
+    NEXT_PUBLIC_SUPABASE_URL: `https://${PROD_REF}.supabase.co`,
+  });
+  assert.equal(allowsManualEuServiceVat(production), true);
+  assert.equal(allowsManualEuServiceVat({ ...production, VERCEL_ENV: "preview" }), false);
+  assert.equal(allowsManualEuServiceVat({ ...production, NEXT_PUBLIC_HUB_PRODUCTION_SUPABASE_PROJECT_REF: undefined }), false);
+  assert.equal(allowsManualEuServiceVat({ ...production, NEXT_PUBLIC_SUPABASE_URL: `https://${TEST_REF}.supabase.co` }), false);
+  assert.equal(allowsManualEuServiceVat({ ...production, NEXT_PUBLIC_SUPABASE_URL: `http://${PROD_REF}.supabase.co` }), false);
+});
 
 function environment(overrides: Record<string, string | undefined> = {}) {
   return {

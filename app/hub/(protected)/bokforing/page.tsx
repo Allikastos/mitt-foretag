@@ -1,12 +1,19 @@
-import { AccountingSetupForm, DraftWorkflowActions } from "@/components/hub/accounting-forms";
+import { AccountingSetupForm, DirectBookkeepingGrantForms, DraftWorkflowActions } from "@/components/hub/accounting-forms";
 import { AccountingPreview } from "@/components/hub/accounting-preview";
+import { SubmitButton } from "@/components/hub/submit-button";
 import { EmptyState, HubCard, HubShell, StatCard, StatusBadge } from "@/components/hub/ui";
+import { lockAccountingPeriodAction } from "@/app/hub/accounting-actions";
+import Link from "next/link";
 import {
   accountingEventLabel,
   accountingStatusLabel,
   accountingStatusTone,
 } from "@/src/lib/hub/accounting";
-import { getAccountingOverview } from "@/src/lib/hub-accounting-server";
+import { getAccountingOverview, getOpenPeriodDrafts, getVatReport } from "@/src/lib/hub-accounting-server";
+import { allowsManualEuServiceVat } from "@/src/lib/hub/runtime-environment";
+import { bankReconciliationPath, getPeriodBankReconciliation } from "@/src/lib/hub-bank-reconciliation-server";
+
+const periodStatusLabels = { open: "Öppen", review: "Under granskning", locked: "Låst" };
 
 function formatMinor(amountMinor: number | null) {
   return new Intl.NumberFormat("sv-SE", {
@@ -15,7 +22,7 @@ function formatMinor(amountMinor: number | null) {
   }).format((amountMinor ?? 0) / 100);
 }
 
-function descriptionFromFacts(facts: unknown) {
+function descriptionFromFacts(facts: unknown, fallback = "Ingen beskrivning") {
   if (
     facts &&
     typeof facts === "object" &&
@@ -25,67 +32,188 @@ function descriptionFromFacts(facts: unknown) {
     return facts.description;
   }
 
-  return "Ingen beskrivning";
+  return fallback;
 }
 
-export default async function HubAccountingPage() {
+function draftLines(value: unknown) {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((line) => {
+    if (!line || typeof line !== "object") return [];
+    const candidate = line as Record<string, unknown>;
+    if (
+      typeof candidate.accountNumber !== "string" ||
+      (candidate.side !== "debit" && candidate.side !== "credit") ||
+      typeof candidate.amountMinor !== "number"
+    ) {
+      return [];
+    }
+
+    return [{
+      accountNumber: candidate.accountNumber,
+      side: candidate.side,
+      amountMinor: candidate.amountMinor,
+    }];
+  });
+}
+
+export default async function HubAccountingPage({ searchParams }: {
+  searchParams: Promise<{ period?: string | string[] }>;
+}) {
   const overview = await getAccountingOverview();
+  const { period: periodId } = await searchParams;
   const isConfigured = Boolean(overview.settings?.accounting_enabled);
+  const explicitPeriod = overview.periods.find((period) => period.id === periodId);
+  const today = new Date().toISOString().slice(0, 10);
+  const selectedPeriod = explicitPeriod
+    ?? overview.periods.find((period) => period.starts_on <= today && today <= period.ends_on)
+    ?? overview.periods.find((period) => period.status === "open")
+    ?? overview.periods[0];
+  const dates = selectedPeriod && { from: selectedPeriod.starts_on, to: selectedPeriod.ends_on };
+  const [openDrafts, vat, bank] = dates
+    ? await Promise.all([
+      getOpenPeriodDrafts(dates),
+      overview.permissions.canView ? getVatReport(dates) : null,
+      getPeriodBankReconciliation(dates),
+    ])
+    : [[], null, null] as const;
+  const vatIssues = vat?.databaseReady ? vat.report.issues.length + vat.configurationIssues.length : null;
+  const bankDetail = bank?.detail;
+  const dateQuery = dates && new URLSearchParams(dates).toString();
+  const bankHref = `${bankReconciliationPath}?${dateQuery}${bankDetail ? `&statement=${bankDetail.statement.id}` : ""}`;
+  const canLockPeriod =
+    isConfigured &&
+    overview.settings?.period_lock_approved &&
+    process.env.NEXT_PUBLIC_HUB_DATA_ENVIRONMENT === "local" &&
+    overview.role === "owner";
   const canPersist =
     overview.runtimeEnabled &&
     overview.databaseReady &&
     isConfigured &&
     overview.permissions.canCreateDraft;
-  const eventsById = new Map(overview.events.map((event) => [event.id, event]));
+  const euAvailableInEnvironment = allowsManualEuServiceVat(process.env);
+  const drafts = explicitPeriod ? openDrafts : overview.drafts;
+  const events = explicitPeriod ? openDrafts.map((draft) => draft.business_events) : overview.events;
+  const eventsById = new Map(events.map((event) => [event.id, event]));
+  const directPostingUserId = overview.directBookkeepingOwners.find(
+    (owner) => owner.is_current_user && owner.enabled,
+  )?.user_id;
 
   return (
     <HubShell
       title="Bokföring – förhandsversion"
-      description="Förhandsgranska enkla svenska affärshändelser. Funktionen är inte redo för faktisk bokföring."
-    >
-      <section className="overflow-hidden rounded-[1.8rem] bg-[var(--hub-panel)] text-[var(--hub-panel-contrast)] shadow-[0_32px_80px_-54px_rgba(0,0,0,0.65)]">
-        <div className="grid gap-7 p-6 md:p-8 xl:grid-cols-[1.35fr_0.65fr] xl:items-end">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.22em] text-[var(--hub-accent)]">
-              Bokföringsstudio – förhandsversion
-            </p>
-            <h2 className="mt-3 max-w-2xl text-2xl font-semibold tracking-[-0.04em] md:text-3xl">
-              Från händelse till verifierad verifikation, utan dolda steg.
-            </h2>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              {[
-                ["01", "Beskriv vad som hänt"],
-                ["02", "Granska konteringen"],
-                ["03", "Godkänn och bokför"],
-              ].map(([number, label]) => (
-                <div key={number} className="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
-                  <span className="font-mono text-xs text-[var(--hub-accent)]">{number}</span>
-                  <p className="mt-2 text-sm leading-5 text-[var(--hub-panel-muted)]">{label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="rounded-[1.4rem] border border-white/10 bg-white/[0.07] p-5">
-            <p className="text-xs uppercase tracking-[0.18em] text-[var(--hub-accent)]">Avgränsad första version</p>
-            <p className="mt-3 text-lg font-semibold">Enskild firma</p>
-            <p className="mt-1 text-sm leading-6 text-[var(--hub-panel-muted)]">Endast enskild firma, kontantmetoden, kalenderår och SEK. Lön, lån, EU-handel, periodisering och bokslut stoppas.</p>
-          </div>
+      actions={(
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          {canPersist && (
+            <Link className="rounded-full bg-[var(--hub-panel)] px-4 py-2.5 font-semibold text-[var(--hub-panel-contrast)] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hub-accent-strong)]" href="/hub/bokforing/ny">
+              Ny verifikation
+            </Link>
+          )}
+          <Link className="underline" href="/hub/bokforing/verifikationer">Verifikationsregister</Link>
         </div>
-      </section>
+      )}
+    >
+      {selectedPeriod && (
+        <HubCard>
+          <section aria-labelledby="period-checklist" className="space-y-4">
+            <h2 id="period-checklist" className="text-lg font-semibold">Återstår för perioden</h2>
+            <form action="/hub/bokforing" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm sm:flex sm:flex-wrap sm:gap-3">
+              <label htmlFor="accounting-period" className="col-span-2">Välj period</label>
+              <select id="accounting-period" key={selectedPeriod.id} name="period" defaultValue={selectedPeriod.id} className="min-w-0 rounded border p-2 text-xs max-[359px]:col-span-2 sm:text-sm">
+                {overview.periods.map((period) => (
+                  <option key={period.id} value={period.id}>{period.starts_on}–{period.ends_on} · {periodStatusLabels[period.status]}</option>
+                ))}
+              </select>
+              <button className="rounded border px-2 py-2 text-xs max-[359px]:justify-self-start sm:px-3 sm:text-sm">Visa period</button>
+            </form>
+            <dl className="grid gap-2 text-sm sm:grid-cols-3 sm:gap-3">
+              <div className="rounded-xl bg-[var(--hub-card-soft)] p-3">
+                <dt className="font-semibold">Öppna utkast</dt>
+                <dd>{openDrafts.length === 0 ? "Inget återstår" : openDrafts.length === 1 ? "1 öppet utkast" : `${openDrafts.length} öppna utkast`}</dd>
+                <dd><Link className="underline" href={`/hub/bokforing?period=${selectedPeriod.id}#period-drafts`}>Visa öppna utkast</Link></dd>
+              </div>
+              <div className="rounded-xl bg-[var(--hub-card-soft)] p-3">
+                <dt className="font-semibold">Momsavvikelser</dt>
+                <dd>{vatIssues === null ? "Kontrollen är inte tillgänglig här" : vatIssues === 0 ? "Inget återstår" : `${vatIssues} att kontrollera`}</dd>
+                {vatIssues !== null && <dd><Link className="underline" href={`/hub/rapporter/moms?${dateQuery}`}>Visa momsunderlag</Link></dd>}
+              </div>
+              <div className="rounded-xl bg-[var(--hub-card-soft)] p-3">
+                <dt className="font-semibold">Bankavstämning · 1930</dt>
+                <dd>{!bank ? "Kontrollen är inte tillgänglig här"
+                  : !bankDetail ? "Kontoutdrag saknas"
+                  : bankDetail.unmatchedBank.length || bankDetail.unmatchedLedger.length
+                    || bankDetail.openingDifference || bankDetail.closingDifference || bankDetail.bankRowDifference
+                    ? "Avstämning återstår" : "Inget återstår"}</dd>
+                {bank && <dd><Link className="underline" href={bankHref}>Visa bankavstämning</Link></dd>}
+              </div>
+            </dl>
+            {canLockPeriod && selectedPeriod.status === "open" && (
+              <div>
+                {openDrafts.length > 0 && (
+                  <p id="period-lock-warning" className="rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                    Öppna utkast finns i perioden. Efter låsning går de inte att godkänna eller bokföra här.
+                  </p>
+                )}
+                <form action={lockAccountingPeriodAction} aria-describedby={openDrafts.length ? "period-lock-warning" : undefined} className="mt-3 flex flex-wrap items-center gap-4">
+                  <input type="hidden" name="organization_id" value={overview.organization.id} />
+                  <input type="hidden" name="period_id" value={selectedPeriod.id} />
+                  <label className="flex items-center gap-2 text-sm">
+                    <input key={selectedPeriod.id} type="checkbox" name="confirm_lock" value="yes" required />
+                    Jag bekräftar att {selectedPeriod.starts_on}–{selectedPeriod.ends_on} spärras för bokföring.
+                  </label>
+                  <SubmitButton pendingLabel="Låser perioden…">Lås period</SubmitButton>
+                </form>
+              </div>
+            )}
+          </section>
+        </HubCard>
+      )}
 
       {!overview.runtimeEnabled ? (
         <div className="rounded-[1.5rem] border border-amber-200 bg-amber-50 px-5 py-4 text-amber-950">
           <p className="font-semibold">Förhandsläge, inget sparas</p>
           <p className="mt-1 text-sm leading-6 text-amber-800">
-            Du kan prova alla konteringsregler lokalt. Databassparande, godkännande och bokföring är avstängt tills SQL-förslaget är granskat och båda säkerhetsflaggorna aktiveras.
+            Du kan prova en kontering på den här sidan. Sparande, godkännande och bokföring är avstängt i den här miljön.
           </p>
         </div>
       ) : !overview.databaseReady ? (
         <div className="rounded-[1.5rem] border border-red-200 bg-red-50 px-5 py-4 text-red-950">
           <p className="font-semibold">Bokföringsdatabasen är inte installerad</p>
-          <p className="mt-1 text-sm leading-6 text-red-800">Funktionsflaggorna är aktiva, men de granskade databasmigreringarna saknas. Sparande förblir blockerat.</p>
+          <p className="mt-1 text-sm leading-6 text-red-800">Bokföringens databasuppdateringar saknas. Sparande är avstängt.</p>
         </div>
       ) : null}
+
+      {overview.runtimeEnabled && overview.databaseReady && !overview.settings && overview.pilotApproved ? (
+        <HubCard className="grid gap-6 xl:grid-cols-[1fr_0.8fr]">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--hub-accent-strong)]">Grundinställning</p>
+            <h2 className="mt-2 text-xl font-semibold text-[var(--hub-text)]">Skapa ett avgränsat räkenskapsår</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--hub-muted)]">Grundinställningen gäller enskild firma med bokslutsmetoden och SEK. Första räkenskapsåret kan börja under året och slutar den 31 december.</p>
+          </div>
+          {overview.permissions.canConfigure ? (
+            <AccountingSetupForm
+              fiscalYear={new Date().getFullYear()}
+              organizationId={overview.organization.id}
+            />
+          ) : (
+            <p className="rounded-2xl bg-[var(--hub-card-soft)] p-4 text-sm leading-6 text-[var(--hub-muted)]">En ägare eller administratör behöver skapa bokföringsgrunden.</p>
+          )}
+        </HubCard>
+      ) : null}
+
+      {overview.runtimeEnabled && overview.databaseReady && !overview.settings && !overview.pilotApproved && (
+        <HubCard>
+          <h2 className="font-semibold">Företaget väntar på pilotgodkännande</h2>
+          <p>Altura Nova behöver godkänna företaget innan en ägare eller administratör kan aktivera bokföringen.</p>
+        </HubCard>
+      )}
+
+      {overview.settings && !isConfigured && (
+        <HubCard>
+          <h2 className="font-semibold">Bokföringen är avstängd för företaget</h2>
+          <p>Du kan läsa tidigare utkast, verifikationer, underlag och rapporter.</p>
+        </HubCard>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Att granska" value={overview.stats.needsReview} hint="utkast" />
@@ -94,20 +222,78 @@ export default async function HubAccountingPage() {
         <StatCard label="Öppna" value={overview.stats.openPeriods} hint="perioder" />
       </div>
 
-      {overview.runtimeEnabled && overview.databaseReady && !isConfigured ? (
-        <HubCard className="grid gap-6 xl:grid-cols-[1fr_0.8fr]">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--hub-accent-strong)]">Grundinställning</p>
-            <h2 className="mt-2 text-xl font-semibold text-[var(--hub-text)]">Skapa ett avgränsat räkenskapsår</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--hub-muted)]">Den här versionen accepterar bara kalenderår för enskild firma, kontantmetoden och SEK.</p>
+      <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+        <HubCard>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--hub-accent-strong)]">Arbetskö</p>
+              <h2 id="period-drafts" className="mt-2 text-xl font-semibold text-[var(--hub-text)]">{explicitPeriod ? "Öppna konteringsutkast för perioden" : "Konteringsutkast"}</h2>
+            </div>
+            <p className="text-sm text-[var(--hub-muted)]">{explicitPeriod ? drafts.length : `Senaste ${drafts.length}`}</p>
           </div>
-          {overview.permissions.canConfigure ? (
-            <AccountingSetupForm fiscalYear={new Date().getFullYear()} />
-          ) : (
-            <p className="rounded-2xl bg-[var(--hub-card-soft)] p-4 text-sm leading-6 text-[var(--hub-muted)]">En ägare eller administratör behöver skapa bokföringsgrunden.</p>
-          )}
+          <div className="mt-5 space-y-3">
+            {drafts.length ? drafts.map((draft) => {
+              const event = eventsById.get(draft.business_event_id);
+              const lines = draftLines(draft.lines_json);
+              return (
+                <article id={draft.id} key={draft.id} className="rounded-[1.3rem] border border-black/8 bg-[var(--hub-card-soft)] p-4">
+                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-medium text-[var(--hub-text)]">{event ? accountingEventLabel(event.event_type) : "Konteringsutkast"}</p>
+                        <StatusBadge tone={accountingStatusTone(draft.status)}>{accountingStatusLabel(draft.status)}</StatusBadge>
+                      </div>
+                      <p className="mt-2 text-sm text-[var(--hub-muted)]">{event ? `${descriptionFromFacts(event.facts, event.event_type === "manual_journal_entry" ? draft.explanation ?? "Manuell kontering" : undefined)} · ${formatMinor(event.amount_minor)}` : draft.explanation ?? "Underlag saknas"}</p>
+                      {lines.length ? (
+                        <details className="mt-3 text-sm text-[var(--hub-muted)]">
+                          <summary className="cursor-pointer font-medium text-[var(--hub-text)]">Visa konteringsrader ({lines.length})</summary>
+                          <div className="mt-2 grid gap-1 rounded-xl bg-white/60 p-3 font-mono text-xs">
+                            {lines.map((line, index) => (
+                              <p key={`${line.accountNumber}-${line.side}-${index}`}>
+                                {line.accountNumber} · {line.side === "debit" ? "Debet" : "Kredit"} {formatMinor(line.amountMinor)}
+                              </p>
+                            ))}
+                          </div>
+                        </details>
+                      ) : null}
+                    </div>
+                    <DraftWorkflowActions
+                      draftId={draft.id}
+                      organizationId={overview.organization.id}
+                      status={draft.status}
+                      canApprove={isConfigured && overview.permissions.canApproveDraft}
+                      canPost={isConfigured && overview.permissions.canPostJournal}
+                      canPostDirectly={event?.event_type === "manual_journal_entry" && !(event.facts && typeof event.facts === "object" && ("reversesJournalEntryId" in event.facts || "bankTransactionId" in event.facts)) && draft.created_by === directPostingUserId}
+                    />
+                  </div>
+                </article>
+              );
+            }) : (
+              explicitPeriod ? <p>Inga öppna utkast i perioden.</p>
+                : <EmptyState title="Inga utkast ännu" description="Sparade konteringsutkast visas här." />
+            )}
+          </div>
         </HubCard>
-      ) : null}
+
+        <HubCard>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--hub-accent-strong)]">Verifikationsserie A</p>
+          <h2 className="mt-2 text-xl font-semibold text-[var(--hub-text)]">Senast bokfört</h2>
+          <div className="mt-5 space-y-3">
+            {overview.journalEntries.length ? overview.journalEntries.map((entry) => (
+              <Link href={`/hub/bokforing/verifikation/${entry.id}`} key={entry.id} className="block rounded-[1.2rem] border border-black/8 bg-[var(--hub-card-soft)] p-4 transition hover:border-[var(--hub-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--hub-accent)]">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-mono text-sm font-semibold text-[var(--hub-accent-strong)]">{entry.journal_series}{entry.journal_number}</p>
+                  <StatusBadge tone="success">Bokförd</StatusBadge>
+                </div>
+                <p className="mt-2 text-sm font-medium text-[var(--hub-text)]">{entry.description}</p>
+                <p className="mt-1 text-xs text-[var(--hub-muted)]">{entry.posted_on} · Öppna rader</p>
+              </Link>
+            )) : (
+              <p className="rounded-[1.2rem] bg-[var(--hub-card-soft)] p-4 text-sm leading-6 text-[var(--hub-muted)]">Inga verifikationer har bokförts.</p>
+            )}
+          </div>
+        </HubCard>
+      </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
         <AccountingPreview
@@ -120,68 +306,45 @@ export default async function HubAccountingPage() {
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--hub-accent-strong)]">Din åtkomst</p>
             <h2 className="mt-2 text-lg font-semibold text-[var(--hub-text)]">{overview.role === "owner" ? "Ägare" : overview.role === "admin" ? "Administratör" : overview.role === "member" ? "Medarbetare" : "Läsbehörighet"}</h2>
             <div className="mt-4 space-y-2 text-sm text-[var(--hub-muted)]">
-              <p>{overview.permissions.canCreateDraft ? "Du kan skapa konteringsutkast." : "Du kan inte skapa konteringsutkast."}</p>
-              <p>{overview.permissions.canApproveDraft ? "Du kan godkänna och bokföra efter granskning." : "Godkännande kräver ägare eller admin."}</p>
+              <p>{canPersist ? "Du kan skapa konteringsutkast." : "Du kan inte skapa konteringsutkast."}</p>
+              <p>{isConfigured && (overview.permissions.canApproveDraft ? "Du kan godkänna och bokföra efter granskning." : "Godkännande kräver ägare eller admin.")}</p>
+              {canPersist && (
+                <p>{!euAvailableInEnvironment
+                  ? "Mallen EU-tjänst 25 % är spärrad i den här miljön."
+                  : overview.settings?.eu_service_vat_approved
+                    ? "Mallen EU-tjänst 25 % finns under Ny verifikation."
+                    : "Mallen EU-tjänst 25 % kräver ett separat plattformsgodkännande för företaget."}</p>
+              )}
+              {directPostingUserId ? <p>Du kan direktbokföra egna manuella utkast.</p> : null}
             </div>
+            {overview.directBookkeepingOwners.length > 0 ? (
+              <DirectBookkeepingGrantForms organizationId={overview.organization.id} owners={overview.directBookkeepingOwners} />
+            ) : null}
           </HubCard>
           <HubCard>
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--hub-accent-strong)]">Säkerhetsprincip</p>
-            <p className="mt-3 text-sm leading-6 text-[var(--hub-muted)]">Förhandsvisning skapar aldrig en verifikation. Ett sparat förslag måste först godkännas, och bokförda rader kan inte ändras i efterhand.</p>
+            <p className="mt-3 text-sm leading-6 text-[var(--hub-muted)]">Sparade förslag kräver godkännande. Ägare med direktbokföringsrätt kan även bokföra egna manuella utkast direkt. Bokförda rader är låsta.</p>
           </HubCard>
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+      {overview.periods.length > 0 && (
         <HubCard>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--hub-accent-strong)]">Arbetskö</p>
-              <h2 className="mt-2 text-xl font-semibold text-[var(--hub-text)]">Konteringsutkast</h2>
-            </div>
-            <p className="text-sm text-[var(--hub-muted)]">Senaste {overview.drafts.length}</p>
-          </div>
-          <div className="mt-5 space-y-3">
-            {overview.drafts.length ? overview.drafts.map((draft) => {
-              const event = eventsById.get(draft.business_event_id);
-              return (
-                <article key={draft.id} className="rounded-[1.3rem] border border-black/8 bg-[var(--hub-card-soft)] p-4">
-                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-[var(--hub-text)]">{event ? accountingEventLabel(event.event_type) : "Konteringsutkast"}</p>
-                        <StatusBadge tone={accountingStatusTone(draft.status)}>{accountingStatusLabel(draft.status)}</StatusBadge>
-                      </div>
-                      <p className="mt-2 text-sm text-[var(--hub-muted)]">{event ? `${descriptionFromFacts(event.facts)} · ${formatMinor(event.amount_minor)}` : draft.explanation ?? "Underlag saknas"}</p>
-                    </div>
-                    <DraftWorkflowActions draftId={draft.id} status={draft.status} canApprove={overview.permissions.canApproveDraft} canPost={overview.permissions.canPostJournal} />
-                  </div>
-                </article>
-              );
-            }) : (
-              <EmptyState title="Inga utkast ännu" description="Förhandsvisa en händelse ovan. När databasen senare aktiveras kan behöriga användare spara den för granskning." />
-            )}
-          </div>
+          <h2 className="text-lg font-semibold">Bokföringsperioder</h2>
+          <table className="mt-3 w-full text-left text-sm">
+            <thead><tr><th scope="col">Från</th><th scope="col">Till</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              {overview.periods.map((period) => (
+                <tr key={period.id} className="border-t">
+                  <td className="py-2"><time dateTime={period.starts_on}>{period.starts_on}</time></td>
+                  <td className="py-2"><time dateTime={period.ends_on}>{period.ends_on}</time></td>
+                  <td className="py-2">{periodStatusLabels[period.status]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </HubCard>
-
-        <HubCard>
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--hub-accent-strong)]">Verifikationsserie A</p>
-          <h2 className="mt-2 text-xl font-semibold text-[var(--hub-text)]">Senast bokfört</h2>
-          <div className="mt-5 space-y-3">
-            {overview.journalEntries.length ? overview.journalEntries.map((entry) => (
-              <div key={entry.id} className="rounded-[1.2rem] border border-black/8 bg-[var(--hub-card-soft)] p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-mono text-sm font-semibold text-[var(--hub-accent-strong)]">{entry.journal_series}{entry.journal_number}</p>
-                  <StatusBadge tone="success">Bokförd</StatusBadge>
-                </div>
-                <p className="mt-2 text-sm font-medium text-[var(--hub-text)]">{entry.description}</p>
-                <p className="mt-1 text-xs text-[var(--hub-muted)]">{entry.posted_on}</p>
-              </div>
-            )) : (
-              <p className="rounded-[1.2rem] bg-[var(--hub-card-soft)] p-4 text-sm leading-6 text-[var(--hub-muted)]">Inga verifikationer har bokförts. Förhandsläget påverkar inte denna lista.</p>
-            )}
-          </div>
-        </HubCard>
-      </div>
+      )}
     </HubShell>
   );
 }

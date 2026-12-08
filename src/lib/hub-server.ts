@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import {
   buildDocumentPath,
@@ -44,6 +45,11 @@ import {
   normalizeCustomerRegistrySearch,
 } from "./hub/sales.ts";
 import {
+  ACTIVE_ORGANIZATION_COOKIE,
+  parseOrganizationId,
+  selectActiveMembership,
+} from "./hub/active-organization.ts";
+import {
   buildSalesValidationSummary,
   SALES_VALIDATION_END_EXCLUSIVE,
   SALES_VALIDATION_START,
@@ -60,6 +66,12 @@ type HubContext = {
   };
   organization: Organization;
   membership: OrganizationMember;
+  organizations: Array<{
+    id: string;
+    name: string;
+    hub_theme: Organization["hub_theme"];
+    role: OrganizationMember["role"];
+  }>;
 };
 
 export async function createOrganizationForUser(context: {
@@ -123,20 +135,31 @@ export const requireHubContext = cache(async (): Promise<HubContext> => {
     .select("*, organizations(*)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    .limit(100);
 
-  if (!membershipQuery.data) {
-    redirect("/hub/onboarding");
-  }
-
-  if (membershipQuery.error || !membershipQuery.data?.organizations) {
+  if (membershipQuery.error) {
     throw new Error("Kunde inte läsa din hubbåtkomst just nu.");
   }
 
+  if (!membershipQuery.data?.length) {
+    redirect("/hub/onboarding");
+  }
+
+  const activeOrganizationId = parseOrganizationId(
+    (await cookies()).get(ACTIVE_ORGANIZATION_COOKIE)?.value,
+  );
+  const activeMembership = selectActiveMembership(
+    membershipQuery.data,
+    activeOrganizationId,
+  );
+
+  if (!activeMembership?.organizations) {
+    throw new Error("Kunde inte läsa ditt aktiva företag just nu.");
+  }
+
   assertMembership({
-    membership: membershipQuery.data,
-    organizationId: membershipQuery.data.organization_id,
+    membership: activeMembership,
+    organizationId: activeMembership.organization_id,
     userId: user.id,
   });
 
@@ -152,13 +175,24 @@ export const requireHubContext = cache(async (): Promise<HubContext> => {
         null,
     },
     membership: {
-      id: membershipQuery.data.id,
-      organization_id: membershipQuery.data.organization_id,
-      user_id: membershipQuery.data.user_id,
-      role: membershipQuery.data.role,
-      created_at: membershipQuery.data.created_at,
+      id: activeMembership.id,
+      organization_id: activeMembership.organization_id,
+      user_id: activeMembership.user_id,
+      role: activeMembership.role,
+      created_at: activeMembership.created_at,
     },
-    organization: membershipQuery.data.organizations as unknown as Organization,
+    organization: activeMembership.organizations as unknown as Organization,
+    organizations: membershipQuery.data.flatMap((membership) => {
+      if (!membership.organizations) return [];
+      const organization = membership.organizations as unknown as Organization;
+
+      return [{
+        id: membership.organization_id,
+        name: organization.name,
+        hub_theme: organization.hub_theme,
+        role: membership.role,
+      }];
+    }),
   };
 });
 

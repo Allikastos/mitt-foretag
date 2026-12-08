@@ -28,8 +28,10 @@ export default async function HubDocumentDetailPage({
 }) {
   const { id } = await params;
   const workspace = await getDocumentWorkspace(id);
-  const { document, facts, sourceDocument, linkedDraft, linkedEvent } = workspace;
+  const { document, facts, sourceDocument, linkedDraft, linkedEvent, linkedJournalEntry } = workspace;
   const isLinked = Boolean(sourceDocument?.business_event_id);
+  const isPosted = linkedEvent?.status === "posted";
+  const reviewStatus = isPosted ? "posted" : isLinked ? "linked" : facts?.review_status ?? "incomplete";
   const canPersistFacts =
     workspace.documentRuntimeEnabled &&
     workspace.databaseReady &&
@@ -115,7 +117,7 @@ export default async function HubDocumentDetailPage({
               {[
                 ["01", "Original uppladdat", true],
                 ["02", "Uppgifter kontrollerade", Boolean(facts)],
-                ["03", "Kopplad till konteringsutkast", isLinked],
+                ["03", isPosted ? "Bokförd" : "Kopplad till konteringsutkast", isLinked],
               ].map(([number, label, complete]) => (
                 <div key={String(number)} className="flex items-center gap-3">
                   <span className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-xs font-semibold ${complete ? "bg-[var(--hub-panel)] text-[var(--hub-panel-contrast)]" : "bg-[var(--hub-card-soft)] text-[var(--hub-muted)]"}`}>
@@ -144,16 +146,16 @@ export default async function HubDocumentDetailPage({
         </div>
 
         <div className="space-y-6">
-          <DocumentFactsForm
+          {(!isLinked || facts) && <DocumentFactsForm
             documentId={document.id}
             organizationId={workspace.organization.id}
             defaultKind={defaultKind}
             initialFacts={facts}
             canPersist={canPersistFacts}
             isLocked={isLinked}
-          />
+          />}
 
-          {facts ? (
+          {facts || isLinked ? (
             <HubCard>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -164,13 +166,13 @@ export default async function HubDocumentDetailPage({
                     {isLinked ? "Underlaget är kopplat" : "Skapa ett granskningsutkast"}
                   </h2>
                 </div>
-                <StatusBadge tone={documentReviewStatusTone(facts.review_status)}>
-                  {documentReviewStatusLabel(facts.review_status)}
+                <StatusBadge tone={documentReviewStatusTone(reviewStatus)}>
+                  {documentReviewStatusLabel(reviewStatus)}
                 </StatusBadge>
               </div>
-              <p className="mt-3 text-sm leading-6 text-[var(--hub-muted)]">
+              {facts && <p className="mt-3 text-sm leading-6 text-[var(--hub-muted)]">
                 {manualDocumentKindLabel(facts.document_kind)} från {facts.supplier_name}. Det manuella underlaget är revision {facts.revision}.
-              </p>
+              </p>}
 
               {linkedDraft && linkedEvent ? (
                 <div className="mt-5 rounded-[1.3rem] border border-black/8 bg-[var(--hub-card-soft)] p-4">
@@ -182,9 +184,15 @@ export default async function HubDocumentDetailPage({
                       {accountingStatusLabel(linkedDraft.status)}
                     </StatusBadge>
                   </div>
-                  <Link href="/hub/bokforing" className="mt-3 inline-flex text-sm font-medium text-[var(--hub-text)]">
-                    Öppna bokföringskön
-                  </Link>
+                  {linkedJournalEntry ? (
+                    <Link href={`/hub/bokforing/verifikation/${linkedJournalEntry.id}`} className="mt-3 inline-flex text-sm font-medium text-[var(--hub-text)] underline">
+                      Öppna verifikation {linkedJournalEntry.journal_series}{linkedJournalEntry.journal_number}
+                    </Link>
+                  ) : !isPosted ? (
+                    <Link href="/hub/bokforing" className="mt-3 inline-flex text-sm font-medium text-[var(--hub-text)]">
+                      Öppna bokföringskön
+                    </Link>
+                  ) : null}
                 </div>
               ) : canCreateDraft ? (
                 <CreateDocumentAccountingDraftForm documentId={document.id} />

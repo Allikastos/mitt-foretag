@@ -7,3 +7,4 @@ export * from "./presentation.ts";
 export * from "./rules.ts";
 export * from "./types.ts";
 export * from "./validation.ts";
+export * from "./vat.ts";

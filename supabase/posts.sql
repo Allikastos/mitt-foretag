@@ -68,14 +68,47 @@ using (
   )
 );
 
-drop policy if exists "Authenticated users can manage posts" on public.posts;
-create policy "Authenticated users can manage posts"
-on public.posts
-for all
-to authenticated
-using (true)
-with check (true);
+-- Remove only the historical blanket policy. A deployment may have its own
+-- narrower policy under the same name, or separate policies per operation.
+do $$
+begin
+  if exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'posts'
+      and policyname = 'Authenticated users can manage posts'
+      and permissive = 'PERMISSIVE' and roles = array['authenticated']::name[]
+      and cmd = 'ALL' and qual = 'true' and with_check = 'true'
+  ) then
+    drop policy "Authenticated users can manage posts" on public.posts;
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'posts'
+      and permissive = 'PERMISSIVE' and cmd in ('ALL', 'INSERT', 'UPDATE', 'DELETE')
+      and roles && array['public', 'authenticated']::name[]
+  ) then
+    return;
+  end if;
+
+  create policy "Editors can read Altura Nova drafts" on public.posts
+    for select to authenticated using (
+      site_scope = 'altura_nova' and (select auth.jwt()->'app_metadata') @> '{"marketing_editor":true}'
+    );
+  create policy "Editors can insert Altura Nova posts" on public.posts
+    for insert to authenticated with check (
+      site_scope = 'altura_nova' and (select auth.jwt()->'app_metadata') @> '{"marketing_editor":true}'
+    );
+  create policy "Editors can update Altura Nova posts" on public.posts
+    for update to authenticated using (
+      site_scope = 'altura_nova' and (select auth.jwt()->'app_metadata') @> '{"marketing_editor":true}'
+    ) with check (
+      site_scope = 'altura_nova' and (select auth.jwt()->'app_metadata') @> '{"marketing_editor":true}'
+    );
+end;
+$$;
 
 grant usage on schema public to anon, authenticated;
 grant select on table public.posts to anon;
 grant select, insert, update on table public.posts to authenticated;
+revoke truncate, references, trigger on table public.posts from anon, authenticated;
