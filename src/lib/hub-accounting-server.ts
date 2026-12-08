@@ -210,6 +210,47 @@ export async function getAccountingOverview() {
   };
 }
 
+export async function getAbCustomerInvoiceBookkeeping(invoiceId: string) {
+  const { supabase, organization, membership } = await requireHubContext();
+  const { data: settings, error } = await supabase.from("company_accounting_settings")
+    .select("company_form, accounting_method, accounting_enabled, vat_registered")
+    .eq("organization_id", organization.id).maybeSingle();
+  if (error && !isMissingAccountingSchema([error])) throw error;
+  if (settings?.company_form !== "limited_company" || settings.accounting_method !== "accrual") return null;
+
+  const [approval, events] = await Promise.all([
+    supabase.from("accounting_pilot_approvals").select("ab_accrual_approved")
+      .eq("organization_id", organization.id).maybeSingle(),
+    supabase.from("business_events").select("id, event_type, posted_journal_entry_id")
+      .eq("organization_id", organization.id).eq("source_entity_id", invoiceId)
+      .in("event_type", ["ab_customer_invoice", "ab_customer_payment"]),
+  ]);
+  if (approval.error) throw approval.error;
+  if (events.error) throw events.error;
+
+  const invoiceEvents = events.data ?? [];
+  const pending = invoiceEvents.filter(event => !event.posted_journal_entry_id);
+  const drafts = pending.length
+    ? await supabase.from("bookkeeping_drafts").select("id, business_event_id")
+      .eq("organization_id", organization.id).in("business_event_id", pending.map(event => event.id))
+    : null;
+  if (drafts?.error) throw drafts.error;
+
+  function voucher(type: string) {
+    const event = invoiceEvents.find(event => event.event_type === type);
+    return {
+      entryId: event?.posted_journal_entry_id,
+      draftId: drafts?.data?.find(draft => draft.business_event_id === event?.id)?.id,
+    };
+  }
+  return {
+    canCreate: settings.accounting_enabled && settings.vat_registered && approval.data?.ab_accrual_approved === true &&
+      hubFeatureFlags.accounting && hubFeatureFlags.safeMutations && hasAccountingCapability(membership.role, "create_draft"),
+    invoice: voucher("ab_customer_invoice"),
+    payment: voucher("ab_customer_payment"),
+  };
+}
+
 export async function getOpenPeriodDrafts(period: ReportPeriod) {
   const { supabase, organization } = await requireHubContext();
   return fetchAll((from, to) => supabase.from("bookkeeping_drafts")
@@ -341,12 +382,22 @@ export async function getJournalEntryDetail(journalEntryId: string) {
     ? { id: facts.bankTransactionId, statementId: facts.bankStatementId }
     : null;
 
-  const supplier = await readSupplierVoucherLink(supabase, organization.id, entry.business_event_id, eventResult.data);
+  const isCustomerVoucher = eventResult.data?.event_type === "ab_customer_invoice" ||
+    eventResult.data?.event_type === "ab_customer_payment";
+  const [supplier, customerInvoice] = await Promise.all([
+    readSupplierVoucherLink(supabase, organization.id, entry.business_event_id, eventResult.data),
+    isCustomerVoucher && eventResult.data?.source_entity_id
+      ? supabase.from("invoices").select("id, invoice_number").eq("organization_id", organization.id)
+        .eq("id", eventResult.data.source_entity_id).maybeSingle()
+      : null,
+  ]);
+  if (customerInvoice?.error) throw customerInvoice.error;
   return {
     organization,
     entry,
     bankSource,
     supplier,
+    customerInvoice: customerInvoice?.data,
     canCreateDraft: hubFeatureFlags.accounting && hubFeatureFlags.safeMutations &&
       hasAccountingCapability(membership.role, "create_draft"),
     lines,

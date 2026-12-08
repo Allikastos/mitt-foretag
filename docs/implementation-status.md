@@ -2,6 +2,14 @@
 
 Senast uppdaterad 2026-12-08
 
+## Kundfaktura och hel inbetalning för AB 2026-12-08
+
+- **Flöde.** Piloten använder Hubbens befintliga fakturautkast, fakturanummer och PDF. Från en slutförd svensk faktura i SEK med 25 procent moms skapas ett separat konteringsutkast för granskning. En senare hel inbetalning använder samma faktura-ID och går genom samma kö. Databasen sätter fakturans status Betald och sparar betalningsdatum i samma transaktion som betalningsverifikationen. Den gamla statusåtgärden och direkta databasskrivningar kan inte markera AB-fakturan som betald.
+- **Lokalt Hub-prov.** Syntetisk AN-00001 slutfördes med PDF och bokfördes 20 april som A4 (`ee19f902-1a6f-4599-8419-14b50961709d`). Debet 1510 med 1 250 kr, kredit 3041 med 1 000 kr och kredit 2611 med 250 kr. Hela inbetalningen bokfördes 4 maj som A5 (`1d15358b-f485-48cc-b442-8231b1e8c133`), debet 1930 och kredit 1510 med 1 250 kr. Fakturan visade Betald efter bokföring och länkade till båda verifikationerna, som båda länkade tillbaka. Huvudboken visade 1 250 kr i kundfordran i april och 0 kr efter betalning.
+- **Moms och uttag.** Rutorna 05 och 10 visade 1 000 kr respektive 250 kr för fakturaperioden, 0 kr i betalningsperioden och samma totalsummor för båda perioderna tillsammans. Företagsuttaget innehöll fakturan, båda händelserna och verifikationerna, konteringsraderna, rapporterna och revisionshändelserna. Fakturans PDF kunde läsas från Storage och dess SHA-256 matchade. Ett annat syntetiskt företag nekades fakturan, verifikationerna, konteringsraderna och den privata PDF-filen.
+- **Kontroller.** Identiska omförsök returnerade befintligt utkast eller verifikation. Ändrat betalningsdatum med redan sparat utkast nekades. Ett redan godkänt betalningsutkast spärrades i en låst period och den misslyckade skrivningen lämnade fakturastatusen oförändrad. `20261208191610_ab_customer_invoice_payment.sql` registrerades som nummer 37 i den isolerade lokala kedjan. 71 riktade databaskontroller, 16 projekttester, typkontroll och riktad lint passerade.
+- **Senare etapper.** Delinbetalningar, kreditfakturor och rättelser, andra momssatser och valutor samt matchning mot kontoutdrag ligger utanför detta prov.
+
 ## Leverantörsfaktura och hel betalning för AB 2026-12-08
 
 - **Flöde.** Ett aktivt, momsregistrerat AB med faktureringsmetoden och uttryckligt plattformsgodkännande kan välja ett befintligt original, ange leverantör och fakturanummer och lämna en svensk faktura med 25 procent avdragsgill moms för granskning. Konton, datum, behörighet, underlagsåtkomst och aktiv pilot kontrolleras i databasen. En hel betalning via 1930 registreras från fakturans verifikation och går genom samma granskning. Fakturans status härleds från betalningens bokförda verifikation.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   DocumentUploadForm,
@@ -5,7 +6,7 @@ import {
   InvoiceLineForm,
   InvoiceStatusForm,
 } from "@/components/hub/forms";
-import { HubCard, HubShell, StatusBadge } from "@/components/hub/ui";
+import { Field, HubCard, HubShell, StatusBadge, inputClassName } from "@/components/hub/ui";
 import {
   canEditInvoice,
   formatCurrency,
@@ -18,12 +19,18 @@ import {
   requireHubContext,
 } from "@/src/lib/hub-server";
 
+import { SubmitButton } from "@/components/hub/submit-button";
+import { saveAbCustomerInvoiceAction, saveAbCustomerPaymentAction } from "@/app/hub/accounting-actions";
+import { getAbCustomerInvoiceBookkeeping } from "@/src/lib/hub-accounting-server";
+
 export default async function HubInvoiceDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ accountingError?: string }>;
 }) {
-  const { id } = await params;
+  const [{ id }, { accountingError }] = await Promise.all([params, searchParams]);
   const [detail, lists, context] = await Promise.all([
     getInvoiceDetail(id).catch(() => null),
     getHubLists(),
@@ -34,6 +41,7 @@ export default async function HubInvoiceDetailPage({
     notFound();
   }
 
+  const bookkeeping = await getAbCustomerInvoiceBookkeeping(id);
   const isLocked = !canEditInvoice(detail.invoice);
   const pdfHref = `/hub/fakturor/${detail.invoice.id}/pdf`;
   const hasAddress = Boolean(
@@ -139,6 +147,40 @@ export default async function HubInvoiceDetailPage({
             </div>
           </HubCard>
 
+          {bookkeeping && isLocked && (
+            <HubCard>
+              <h2 className="font-semibold">Bokföring av kundfaktura</h2>
+              {accountingError === "invoice" && <p role="alert" className="mt-2">Kontrollera att fakturan är slutförd med PDF, SEK, 25 procent moms och en öppen period.</p>}
+              {accountingError === "payment" && <p role="alert" className="mt-2">Kontrollera att inbetalningsdatum ligger efter fakturadatum i en öppen period.</p>}
+              <div className="mt-3 space-y-3">
+                {bookkeeping.invoice.entryId ? (
+                  <Link className="block underline" href={`/hub/bokforing/verifikation/${bookkeeping.invoice.entryId}`}>Öppna fakturaverifikationen</Link>
+                ) : bookkeeping.invoice.draftId ? (
+                  <Link className="block underline" href={`/hub/bokforing#${bookkeeping.invoice.draftId}`}>Öppna fakturans bokföringsutkast</Link>
+                ) : bookkeeping.canCreate && ["sent", "overdue"].includes(detail.invoice.status) && (
+                  <form action={saveAbCustomerInvoiceAction}>
+                    <input type="hidden" name="organization_id" value={context.organization.id} />
+                    <input type="hidden" name="invoice_id" value={id} />
+                    <SubmitButton>Spara fakturakontering för granskning</SubmitButton>
+                  </form>
+                )}
+                {bookkeeping.payment.entryId ? (
+                  <Link className="block underline" href={`/hub/bokforing/verifikation/${bookkeeping.payment.entryId}`}>Öppna inbetalningsverifikationen</Link>
+                ) : bookkeeping.payment.draftId ? (
+                  <Link className="block underline" href={`/hub/bokforing#${bookkeeping.payment.draftId}`}>Öppna inbetalningsutkastet</Link>
+                ) : bookkeeping.invoice.entryId && bookkeeping.canCreate && ["sent", "overdue"].includes(detail.invoice.status) && (
+                  <form action={saveAbCustomerPaymentAction} className="space-y-3">
+                    <input type="hidden" name="organization_id" value={context.organization.id} />
+                    <input type="hidden" name="invoice_id" value={id} />
+                    <p className="text-sm">Hela fordran regleras mot 1930 efter granskning och bokföring.</p>
+                    <Field label="Inbetalningsdatum"><input type="date" name="happened_on" required className={inputClassName} /></Field>
+                    <SubmitButton>Spara inbetalningsutkast för granskning</SubmitButton>
+                  </form>
+                )}
+              </div>
+            </HubCard>
+          )}
+
           <HubCard>
             <h2 className="text-lg font-semibold text-[#0B0B0C]">Kopplade dokument</h2>
             <div className="mt-5 space-y-3">
@@ -175,6 +217,7 @@ export default async function HubInvoiceDetailPage({
               />
               <InvoiceLineForm invoiceId={detail.invoice.id} locked={isLocked} />
               <InvoiceStatusForm
+                paymentRequiresPosting={Boolean(bookkeeping)}
                 invoiceId={detail.invoice.id}
                 invoiceNumber={detail.invoice.invoice_number}
                 currentStatus={detail.invoice.status}

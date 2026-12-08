@@ -69,7 +69,7 @@ export default async function HubInvoicesPage({
             ) : (
               <EmptyState
                 title="Skapa första fakturautkastet"
-                description="Fakturor börjar som utkast. Lägg sedan till rader, granska totalsummor och markera som skickad eller betald manuellt."
+                description="Fakturor börjar som utkast. Lägg till rader och granska totalsumman innan du slutför fakturan."
               />
             )}
           </div>

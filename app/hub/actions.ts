@@ -787,6 +787,15 @@ export async function updateInvoiceStatusAction(formData: FormData) {
     organizationId: organization.id,
   });
 
+  if (status === "paid") {
+    const { data: settings, error } = await supabase.from("company_accounting_settings")
+      .select("company_form, accounting_method").eq("organization_id", organization.id).maybeSingle();
+    if (error && error.code !== "42P01" && error.code !== "PGRST205") throw error;
+    if (settings?.company_form === "limited_company" && settings.accounting_method === "accrual") {
+      throw new Error("Bokför inbetalningen för att markera kundfakturan som betald.");
+    }
+  }
+
   if (status === "sent" && invoice.status === "draft") {
     throw new Error("Slutför fakturan innan den kan markeras som skickad.");
   }

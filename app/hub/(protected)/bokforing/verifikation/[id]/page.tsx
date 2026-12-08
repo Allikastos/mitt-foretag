@@ -94,6 +94,11 @@ export default async function JournalEntryPage({
             </dd>
           </div>
         </dl>
+        {detail.customerInvoice && (
+          <Link className="mt-4 inline-block underline" href={`/hub/fakturor/${detail.customerInvoice.id}`}>
+            Öppna kundfaktura {detail.customerInvoice.invoice_number}
+          </Link>
+        )}
         {detail.document && (
           <div className="mt-5 border-t border-black/8 pt-4">
             <h3 className="text-sm font-semibold">Originalunderlag</h3>

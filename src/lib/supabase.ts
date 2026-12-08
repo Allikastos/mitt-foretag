@@ -1314,6 +1314,14 @@ export type Database = {
         };
         Returns: string;
       };
+      save_ab_customer_invoice_draft: {
+        Args: { target_organization_id: string; target_invoice_id: string };
+        Returns: string;
+      };
+      save_ab_customer_payment_draft: {
+        Args: { target_organization_id: string; target_invoice_id: string; target_happened_on: string };
+        Returns: string;
+      };
       save_ab_supplier_invoice_draft: {
         Args: {
           target_organization_id: string;

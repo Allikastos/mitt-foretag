@@ -323,7 +323,7 @@ export async function saveManualJournalDraftAction(formData: FormData) {
 
 const supplierInvoicesPath = "/hub/bokforing/leverantorsfakturor";
 
-async function redirectToSupplierDraft(
+async function redirectToAccountingDraft(
   supabase: Awaited<ReturnType<typeof requireHubContext>>["supabase"],
   organizationId: string,
   date: string,
@@ -371,7 +371,7 @@ export async function saveAbSupplierInvoiceAction(formData: FormData) {
 
   revalidatePath(supplierInvoicesPath);
   revalidatePath(`/hub/dokument/${documentId}`);
-  await redirectToSupplierDraft(supabase, organization.id, date, draftId);
+  await redirectToAccountingDraft(supabase, organization.id, date, draftId);
 }
 
 export async function saveAbSupplierPaymentAction(formData: FormData) {
@@ -397,7 +397,48 @@ export async function saveAbSupplierPaymentAction(formData: FormData) {
   if (!draftId || error) redirect(journalPath + "?paymentError=1");
 
   revalidatePath(journalPath);
-  await redirectToSupplierDraft(supabase, organization.id, date, draftId);
+  await redirectToAccountingDraft(supabase, organization.id, date, draftId);
+}
+
+export async function saveAbCustomerInvoiceAction(formData: FormData) {
+  requireAccountingRuntime();
+  const { supabase, organization, membership } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
+  requireAccountingCapability(membership.role, "create_draft");
+
+  const invoiceId = parseOrganizationId(String(formData.get("invoice_id") ?? ""));
+  if (!invoiceId) redirect("/hub/fakturor");
+  const invoicePath = `/hub/fakturor/${invoiceId}`;
+  const invoice = await supabase.from("invoices").select("issue_date")
+    .eq("organization_id", organization.id).eq("id", invoiceId).maybeSingle();
+  if (invoice.error || !invoice.data) redirect(invoicePath + "?accountingError=invoice");
+
+  const { data: draftId, error } = await supabase.rpc("save_ab_customer_invoice_draft", {
+    target_organization_id: organization.id, target_invoice_id: invoiceId,
+  });
+  if (error || !draftId) redirect(invoicePath + "?accountingError=invoice");
+  revalidatePath(invoicePath);
+  await redirectToAccountingDraft(supabase, organization.id, invoice.data.issue_date, draftId);
+}
+
+export async function saveAbCustomerPaymentAction(formData: FormData) {
+  requireAccountingRuntime();
+  const { supabase, organization, membership } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
+  requireAccountingCapability(membership.role, "create_draft");
+
+  const invoiceId = parseOrganizationId(String(formData.get("invoice_id") ?? ""));
+  if (!invoiceId) redirect("/hub/fakturor");
+  const invoicePath = `/hub/fakturor/${invoiceId}`;
+  const date = formData.get("happened_on");
+  if (!isReportDate(date)) redirect(invoicePath + "?accountingError=payment");
+
+  const { data: draftId, error } = await supabase.rpc("save_ab_customer_payment_draft", {
+    target_organization_id: organization.id, target_invoice_id: invoiceId, target_happened_on: date,
+  });
+  if (error || !draftId) redirect(invoicePath + "?accountingError=payment");
+  revalidatePath(invoicePath);
+  await redirectToAccountingDraft(supabase, organization.id, date, draftId);
 }
 
 export async function createJournalReversalAction(formData: FormData) {
@@ -474,6 +515,8 @@ export async function postBookkeepingDraftAction(formData: FormData) {
   revalidatePath("/hub/bokforing");
   revalidatePath("/hub/rapporter", "layout");
   revalidatePath(supplierInvoicesPath);
+  revalidatePath("/hub/fakturor");
+  revalidatePath("/hub/fakturor/[id]", "page");
   revalidatePath("/hub/bokforing/verifikation/[id]", "page");
   redirect(`/hub/bokforing/verifikation/${data}`);
 }

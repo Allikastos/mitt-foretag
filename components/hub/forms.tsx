@@ -525,6 +525,7 @@ export function InvoiceStatusForm({
   pdfStatus,
   pdfError,
   finalizationBlockedMessage,
+  paymentRequiresPosting = false,
 }: {
   invoiceId: string;
   invoiceNumber: string | null;
@@ -534,6 +535,7 @@ export function InvoiceStatusForm({
   pdfStatus?: Invoice["pdf_status"];
   pdfError?: string | null;
   finalizationBlockedMessage?: string | null;
+  paymentRequiresPosting?: boolean;
 }) {
   const pdfStatusLabel =
     pdfStatus === "processing"
@@ -557,12 +559,12 @@ export function InvoiceStatusForm({
         </div>
       ) : null}
       {locked ? (
-        <form action={updateInvoiceStatusAction} className="flex flex-wrap items-end gap-4">
+        (!paymentRequiresPosting || currentStatus === "sent" || currentStatus === "overdue") && <form action={updateInvoiceStatusAction} className="flex flex-wrap items-end gap-4">
           <input type="hidden" name="invoice_id" value={invoiceId} />
           <Field label="Ändra status">
             <select name="status" defaultValue={currentStatus} className={inputClassName}>
               {invoiceStatuses
-                .filter((status) => status !== "draft")
+                .filter((status) => status !== "draft" && (!paymentRequiresPosting || status === "sent" || status === "overdue"))
                 .map((status) => (
                   <option key={status} value={status}>
                     {invoiceStatusLabel(status)}
