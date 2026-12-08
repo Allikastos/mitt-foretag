@@ -139,6 +139,12 @@ export async function initializeAccountingMvpAction(formData: FormData) {
   const endsOn = formData.get("fiscal_year_end");
   const vatPeriod = formData.get("vat_period");
   const vatFirstDay = formData.get("vat_first_day");
+  const companyForm = formData.get("company_form") ?? "sole_trader";
+  const accountingMethod = formData.get("accounting_method") ?? "cash_basis";
+  const isAb = companyForm === "limited_company" && accountingMethod === "accrual";
+  if (!isAb && (companyForm !== "sole_trader" || accountingMethod !== "cash_basis")) {
+    throw new Error("Välj bokslutsmetoden för enskild firma eller faktureringsmetoden för ett pilotgodkänt aktiebolag.");
+  }
   if (!isReportDate(startsOn) || !isReportDate(endsOn) ||
       startsOn < "2000-01-01" || endsOn > "2100-12-31" ||
       endsOn !== `${startsOn.slice(0, 4)}-12-31`) {
@@ -158,6 +164,7 @@ export async function initializeAccountingMvpAction(formData: FormData) {
     target_fiscal_year_end: endsOn,
     target_vat_period: vatPeriod,
     target_vat_first_day: vatFirstDay || null,
+    ...(isAb ? { target_company_form: companyForm, target_accounting_method: accountingMethod } : {}),
   });
 
   if (error || !data) {
@@ -275,7 +282,16 @@ export async function saveManualJournalDraftAction(formData: FormData) {
     target_description: description,
     target_lines: manual.lines,
   };
-  const { data, error } = bankId
+  const isOpeningBalance = formData.get("opening_balance") === "1";
+  if (isOpeningBalance && (bankId || documentId || manual.lines.some(line => line.vatClassification !== "none"))) {
+    return { error: "En öppningsbalans sparas med balanskonton och utan moms." };
+  }
+  const { data, error } = isOpeningBalance
+    ? await supabase.rpc("save_ab_opening_balance_draft", {
+      target_organization_id: organization.id, target_happened_on: happenedOn,
+      target_description: description, target_lines: manual.lines,
+    })
+    : bankId
     ? await supabase.rpc("save_bank_transaction_draft", {
       target_organization_id: organization.id, target_bank_id: bankId,
       target_happened_on: happenedOn, target_description: description,
@@ -288,6 +304,10 @@ export async function saveManualJournalDraftAction(formData: FormData) {
     : await supabase.rpc("save_manual_bookkeeping_draft", args);
 
   if (error || !data) {
+    if (isOpeningBalance) {
+      return { error: error?.code === "23505" ? "Det finns redan en öppningsbalans för räkenskapsåret."
+        : "Öppningsbalansen kunde inte sparas. Kontrollera räkenskapsårets första dag, öppen period och aktiva balanskonton." };
+    }
     if (documentId && (error?.code === "42501" || error?.code === "23505")) {
       return { error: "Underlaget är inte tillgängligt för det här utkastet. Kontrollera aktivt företag och välj en ledig fil." };
     }

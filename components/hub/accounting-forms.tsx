@@ -12,13 +12,29 @@ import { Field, inputClassName } from "./ui";
 export function AccountingSetupForm({
   fiscalYear,
   organizationId,
+  abAccrualApproved,
 }: {
   fiscalYear: number;
   organizationId: string;
+  abAccrualApproved: boolean;
 }) {
   return (
     <form action={initializeAccountingMvpAction} className="mt-5 space-y-4">
       <input type="hidden" name="organization_id" value={organizationId} />
+      {abAccrualApproved && <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Företagsform">
+          <select name="company_form" defaultValue="sole_trader" className={inputClassName} required>
+            <option value="sole_trader">Enskild firma</option>
+            <option value="limited_company">Aktiebolag</option>
+          </select>
+        </Field>
+        <Field label="Bokföringsmetod">
+          <select name="accounting_method" defaultValue="cash_basis" className={inputClassName} required>
+            <option value="cash_basis">Bokslutsmetoden</option>
+            <option value="accrual">Faktureringsmetoden</option>
+          </select>
+        </Field>
+      </div>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Räkenskapsåret börjar">
           <input type="date" name="fiscal_year_start" defaultValue={`${fiscalYear}-01-01`}

@@ -15,13 +15,18 @@ export default async function NewJournalPage({ searchParams }: { searchParams: P
   const { supabase, organization } = await requireHubContext();
   const overview = await getAccountingOverview();
   const enabled = overview.runtimeEnabled && overview.databaseReady && overview.settings?.accounting_enabled;
-  const canCreate = enabled && overview.permissions.canCreateDraft;
+  const isAb = overview.settings?.company_form === "limited_company" && overview.settings.accounting_method === "accrual";
+  const firstYear = isAb ? overview.fiscalYears.at(-1) : undefined;
+  const openingDate = firstYear?.status === "open" && overview.periods.some(period =>
+    period.fiscal_year_id === firstYear.id && period.starts_on === firstYear.starts_on &&
+    period.status === "open") ? firstYear.starts_on : undefined;
+  const canCreate = enabled && overview.permissions.canCreateDraft && (!isAb || Boolean(openingDate));
   const allowEuServiceVat = overview.settings?.eu_service_vat_approved === true && allowsManualEuServiceVat(process.env);
   let bank;
   if (query.bank || query.statement) {
     const statementId = parseOrganizationId(query.statement);
     const bankId = parseOrganizationId(query.bank);
-    if (!canCreate || !statementId || !bankId) notFound();
+    if (!canCreate || isAb || !statementId || !bankId) notFound();
     const { detail } = await getBankReconciliation(statementId);
     if (!detail) notFound();
     const row = detail.bankRows.find(item => item.id === bankId);
@@ -34,7 +39,7 @@ export default async function NewJournalPage({ searchParams }: { searchParams: P
         line.debit_minor - line.credit_minor === row.amount_minor)) notFound();
     bank = { ...row, href: `${bankReconciliationPath}?statement=${statementId}#bankrad-${bankId}` };
   }
-  const allowDocumentSelection = hubFeatureFlags.documentProcessing;
+  const allowDocumentSelection = !isAb && hubFeatureFlags.documentProcessing;
   const [accounts, documents, linkedSources] = await Promise.all([
     canCreate ? readActiveAccounts(supabase, organization.id) : [],
     canCreate && allowDocumentSelection
@@ -49,11 +54,13 @@ export default async function NewJournalPage({ searchParams }: { searchParams: P
   const linkedIds = new Set(linkedSources.map((source) => source.document_id));
   return <main className="min-w-0 rounded-xl border bg-white p-4 md:p-6">
     <Link className="text-sm underline" href="/hub/bokforing/verifikationer">Verifikationsregister</Link>
-    <h1 className="my-3 text-2xl font-semibold">Ny verifikation</h1>
+    <h1 className="my-3 text-2xl font-semibold">{isAb ? "Ny öppningsbalans" : "Ny verifikation"}</h1>
     {canCreate
-      ? <ManualJournalForm key={bank?.id ?? organization.id} bank={bank} organizationId={organization.id} requestKey={randomUUID()} accounts={accounts}
-          allowEuServiceVat={allowEuServiceVat}
+      ? <ManualJournalForm key={bank?.id ?? organization.id} bank={bank} organizationId={organization.id} requestKey={randomUUID()}
+          accounts={isAb ? accounts.filter(account => ["asset", "liability", "equity"].includes(account.kind)) : accounts}
+          openingDate={openingDate} allowEuServiceVat={!isAb && allowEuServiceVat}
           documents={allowDocumentSelection ? documents.filter((document) => !linkedIds.has(document.id)) : undefined} />
-      : <p>Registrering kräver aktiverad bokföring, konfigurerat räkenskapsår och behörighet att skapa utkast.</p>}
+      : <p>{isAb ? "Öppningsbalans kräver behörighet och en öppen första period i det första räkenskapsåret."
+        : "Registrering kräver aktiverad bokföring, konfigurerat räkenskapsår och behörighet att skapa utkast."}</p>}
   </main>;
 }

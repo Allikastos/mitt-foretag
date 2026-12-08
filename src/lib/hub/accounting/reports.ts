@@ -1,6 +1,6 @@
 export type ReportAccountKind = "asset" | "liability" | "equity" | "income" | "expense";
 export type ReportAccount = { accountNumber: string; name: string; kind: ReportAccountKind | string };
-export type ReportEntry = { id: string; postedOn: string; series: string; number: number; description: string };
+export type ReportEntry = { id: string; postedOn: string; series: string; number: number; description: string; postingRuleId?: string };
 export type ReportLine = { entryId: string; accountNumber: string; debitMinor: number; creditMinor: number };
 
 export type ReportPeriod = { from: string; to: string };
@@ -29,9 +29,13 @@ export function buildAccountingReports(params: {
     lines.filter((line) => line.accountNumber === account.accountNumber).reduce((sum, line) => sum + normalBalance(account.kind as ReportAccountKind) * (line.debitMinor - line.creditMinor), 0);
   const mapped = params.accounts.filter((account): account is ReportAccount & { kind: ReportAccountKind } => mappedKinds.has(account.kind as ReportAccountKind));
   const periodLines = transactions.filter((line) => dateIn(line.entry.postedOn, params.period));
-  const beforeLines = transactions.filter((line) => line.entry.postedOn < params.period.from);
+  const openingAtStart = (line: typeof transactions[number]) =>
+    line.entry.postedOn === params.period.from && line.entry.postingRuleId === "ab_opening_balance";
+  const beforeLines = transactions.filter((line) => line.entry.postedOn < params.period.from || openingAtStart(line));
+  // Keep the opening voucher in the drill-down while excluding it from movements.
+  const movementLines = periodLines.filter((line) => !openingAtStart(line));
   const toLines = transactions.filter((line) => line.entry.postedOn <= params.period.to);
-  const ledger = mapped.map((account) => ({ account, openingMinor: balanceFor(account, beforeLines), debitMinor: periodLines.filter((line) => line.accountNumber === account.accountNumber).reduce((sum, line) => sum + line.debitMinor, 0), creditMinor: periodLines.filter((line) => line.accountNumber === account.accountNumber).reduce((sum, line) => sum + line.creditMinor, 0), closingMinor: balanceFor(account, toLines), transactions: periodLines.filter((line) => line.accountNumber === account.accountNumber) })).filter((row) => row.openingMinor || row.debitMinor || row.creditMinor || row.closingMinor);
+  const ledger = mapped.map((account) => ({ account, openingMinor: balanceFor(account, beforeLines), debitMinor: movementLines.filter((line) => line.accountNumber === account.accountNumber).reduce((sum, line) => sum + line.debitMinor, 0), creditMinor: movementLines.filter((line) => line.accountNumber === account.accountNumber).reduce((sum, line) => sum + line.creditMinor, 0), closingMinor: balanceFor(account, toLines), transactions: periodLines.filter((line) => line.accountNumber === account.accountNumber) })).filter((row) => row.openingMinor || row.debitMinor || row.creditMinor || row.closingMinor);
   // 8999 is presented separately in the income statement and still settles the balance sheet result.
   const beforeTransferAccounts = mapped.filter((account) => account.accountNumber !== yearEndResultTransferAccountNumber);
   const income = beforeTransferAccounts.filter((account) => account.kind === "income").map((account) => ({ account, amountMinor: balanceFor(account, periodLines) })).filter((row) => row.amountMinor);

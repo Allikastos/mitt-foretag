@@ -49,6 +49,7 @@ export async function getAccountingOverview() {
     directBookkeepingOwners: [] as DirectBookkeepingOwners,
     settings: null,
     pilotApproved: false,
+    abAccrualApproved: false,
     accounts: [],
     fiscalYears: [],
     periods: [],
@@ -178,7 +179,7 @@ export async function getAccountingOverview() {
   const approvalResult = settingsResult.data
     ? null
     : await supabase.from("accounting_pilot_approvals")
-      .select("organization_id")
+      .select("organization_id, ab_accrual_approved")
       .eq("organization_id", organization.id)
       .maybeSingle();
 
@@ -192,6 +193,7 @@ export async function getAccountingOverview() {
     databaseReady: true,
     settings: settingsResult.data,
     pilotApproved: Boolean(approvalResult?.data),
+    abAccrualApproved: approvalResult?.data?.ab_accrual_approved === true,
     directBookkeepingOwners: directBookkeepingOwnersResult?.data ?? [],
     accounts: accountsResult.data ?? [],
     fiscalYears: fiscalYearsResult.data ?? [],

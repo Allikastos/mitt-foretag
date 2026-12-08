@@ -65,3 +65,34 @@ for (const scenario of [
     assert.equal(total(after.assets) - total(after.equity) - total(after.liabilities) - after.currentResultMinor, 0);
   });
 }
+
+test("an AB opening voucher contributes to opening and closing balances and remains traceable", () => {
+  const startsOn = "2026-04-05";
+  const entry = {
+    id: "opening", postedOn: startsOn, series: "A", number: 1,
+    description: "Öppningsbalans", postingRuleId: "ab_opening_balance",
+  };
+  const report = buildAccountingReports({
+    accounts: [
+      { accountNumber: "1930", name: "Företagskonto", kind: "asset" },
+      { accountNumber: "2081", name: "Aktiekapital", kind: "equity" },
+    ],
+    entries: [entry],
+    lines: [
+      { entryId: entry.id, accountNumber: "1930", debitMinor: 2500000, creditMinor: 0 },
+      { entryId: entry.id, accountNumber: "2081", debitMinor: 0, creditMinor: 2500000 },
+    ],
+    period: { from: startsOn, to: "2026-12-31" },
+    fiscalYearStart: startsOn,
+  });
+  assert.equal(report.assets[0]?.amountMinor, 2500000);
+  assert.equal(report.equity[0]?.amountMinor, 2500000);
+  assert.equal(report.resultMinor, 0);
+  for (const row of report.ledger) {
+    assert.equal(row.openingMinor, 2500000);
+    assert.equal(row.closingMinor, 2500000);
+    assert.equal(row.debitMinor + row.creditMinor, 0);
+    assert.equal(row.transactions[0]?.entry.id, entry.id);
+  }
+  assert.equal(report.ledger.length, 2);
+});

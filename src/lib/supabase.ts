@@ -968,9 +968,9 @@ export type Database = {
         Relationships: [];
       };
       accounting_pilot_approvals: {
-        Row: { organization_id: string; approved_at: string };
-        Insert: { organization_id: string; approved_at?: string };
-        Update: { organization_id?: string; approved_at?: string };
+        Row: { organization_id: string; approved_at: string; ab_accrual_approved: boolean };
+        Insert: { organization_id: string; approved_at?: string; ab_accrual_approved?: boolean };
+        Update: { organization_id?: string; approved_at?: string; ab_accrual_approved?: boolean };
         Relationships: [];
       };
       company_accounting_settings: {
@@ -1309,6 +1309,17 @@ export type Database = {
           target_fiscal_year_end: string;
           target_vat_period?: CompanyAccountingSettingsRow["vat_period"];
           target_vat_first_day?: string | null;
+          target_company_form?: CompanyAccountingSettingsRow["company_form"];
+          target_accounting_method?: CompanyAccountingSettingsRow["accounting_method"];
+        };
+        Returns: string;
+      };
+      save_ab_opening_balance_draft: {
+        Args: {
+          target_organization_id: string;
+          target_happened_on: string;
+          target_description: string;
+          target_lines: unknown;
         };
         Returns: string;
       };

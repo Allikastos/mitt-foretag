@@ -91,6 +91,7 @@ export default async function HubAccountingPage({ searchParams }: {
     overview.databaseReady &&
     isConfigured &&
     overview.permissions.canCreateDraft;
+  const isAb = overview.settings?.company_form === "limited_company" && overview.settings.accounting_method === "accrual";
   const euAvailableInEnvironment = allowsManualEuServiceVat(process.env);
   const drafts = explicitPeriod ? openDrafts : overview.drafts;
   const events = explicitPeriod ? openDrafts.map((draft) => draft.business_events) : overview.events;
@@ -106,7 +107,7 @@ export default async function HubAccountingPage({ searchParams }: {
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {canPersist && (
             <Link className="rounded-full bg-[var(--hub-panel)] px-4 py-2.5 font-semibold text-[var(--hub-panel-contrast)] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hub-accent-strong)]" href="/hub/bokforing/ny">
-              Ny verifikation
+              {isAb ? "Ny öppningsbalans" : "Ny verifikation"}
             </Link>
           )}
           <Link className="underline" href="/hub/bokforing/verifikationer">Verifikationsregister</Link>
@@ -188,11 +189,14 @@ export default async function HubAccountingPage({ searchParams }: {
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--hub-accent-strong)]">Grundinställning</p>
             <h2 className="mt-2 text-xl font-semibold text-[var(--hub-text)]">Skapa ett avgränsat räkenskapsår</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--hub-muted)]">Grundinställningen gäller enskild firma med bokslutsmetoden och SEK. Första räkenskapsåret kan börja under året och slutar den 31 december.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--hub-muted)]">{overview.abAccrualApproved
+              ? "Det här företaget är godkänt för AB-piloten med faktureringsmetoden. Första räkenskapsåret kan börja under året och slutar den 31 december."
+              : "Grundinställningen gäller enskild firma med bokslutsmetoden och SEK. Första räkenskapsåret kan börja under året och slutar den 31 december."}</p>
           </div>
           {overview.permissions.canConfigure ? (
             <AccountingSetupForm
               fiscalYear={new Date().getFullYear()}
+              abAccrualApproved={overview.abAccrualApproved}
               organizationId={overview.organization.id}
             />
           ) : (
@@ -296,11 +300,14 @@ export default async function HubAccountingPage({ searchParams }: {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
-        <AccountingPreview
+        {isAb ? <HubCard>
+          <h2 className="font-semibold">Aktiebolag · faktureringsmetoden</h2>
+          <p>AB-piloten omfattar öppningsbalans, granskning och rapporter. Fakturor och betalningar kommer i en senare etapp.</p>
+        </HubCard> : <AccountingPreview
           organizationId={overview.organization.id}
           canPersist={canPersist}
           smartInputEnabled={overview.featureFlags.smartAccountingInput}
-        />
+        />}
         <div className="space-y-6">
           <HubCard>
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--hub-accent-strong)]">Din åtkomst</p>
@@ -308,16 +315,16 @@ export default async function HubAccountingPage({ searchParams }: {
             <div className="mt-4 space-y-2 text-sm text-[var(--hub-muted)]">
               <p>{canPersist ? "Du kan skapa konteringsutkast." : "Du kan inte skapa konteringsutkast."}</p>
               <p>{isConfigured && (overview.permissions.canApproveDraft ? "Du kan godkänna och bokföra efter granskning." : "Godkännande kräver ägare eller admin.")}</p>
-              {canPersist && (
+              {canPersist && !isAb && (
                 <p>{!euAvailableInEnvironment
                   ? "Mallen EU-tjänst 25 % är spärrad i den här miljön."
                   : overview.settings?.eu_service_vat_approved
                     ? "Mallen EU-tjänst 25 % finns under Ny verifikation."
                     : "Mallen EU-tjänst 25 % kräver ett separat plattformsgodkännande för företaget."}</p>
               )}
-              {directPostingUserId ? <p>Du kan direktbokföra egna manuella utkast.</p> : null}
+              {!isAb && directPostingUserId ? <p>Du kan direktbokföra egna manuella utkast.</p> : null}
             </div>
-            {overview.directBookkeepingOwners.length > 0 ? (
+            {!isAb && overview.directBookkeepingOwners.length > 0 ? (
               <DirectBookkeepingGrantForms organizationId={overview.organization.id} owners={overview.directBookkeepingOwners} />
             ) : null}
           </HubCard>

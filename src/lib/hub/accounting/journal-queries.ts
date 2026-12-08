@@ -19,14 +19,14 @@ export async function fetchAll<T>(fetchPage: (from: number, to: number) => Promi
 export async function readReports(supabase: Client, organizationId: string, period: ReportPeriod) {
   const [accounts, entries, fiscalYears] = await Promise.all([
     fetchAll((from, to) => supabase.from("accounting_accounts").select("account_number, name, kind").eq("organization_id", organizationId).order("account_number").range(from, to)),
-    fetchAll((from, to) => supabase.from("journal_entries").select("id, posted_on, journal_series, journal_number, description").eq("organization_id", organizationId).lte("posted_on", period.to).order("posted_on").order("journal_number").order("id").range(from, to)),
+    fetchAll((from, to) => supabase.from("journal_entries").select("id, posted_on, journal_series, journal_number, description, posting_rule_id").eq("organization_id", organizationId).lte("posted_on", period.to).order("posted_on").order("journal_number").order("id").range(from, to)),
     supabase.from("fiscal_years").select("starts_on, ends_on").eq("organization_id", organizationId).lte("starts_on", period.to).gte("ends_on", period.to).maybeSingle(),
   ]);
   if (fiscalYears.error) throw fiscalYears.error;
   const lines = await fetchAll((from, to) => supabase.from("journal_lines").select("journal_entry_id, account_number, debit_minor, credit_minor").eq("organization_id", organizationId).order("created_at").order("id").range(from, to));
   return buildAccountingReports({
     accounts: accounts.map((row) => ({ accountNumber: row.account_number, name: row.name, kind: row.kind })),
-    entries: entries.map((row) => ({ id: row.id, postedOn: row.posted_on, series: row.journal_series, number: row.journal_number, description: row.description })),
+    entries: entries.map((row) => ({ id: row.id, postedOn: row.posted_on, series: row.journal_series, number: row.journal_number, description: row.description, postingRuleId: row.posting_rule_id ?? undefined })),
     lines: lines.map((row) => ({ entryId: row.journal_entry_id, accountNumber: row.account_number, debitMinor: row.debit_minor, creditMinor: row.credit_minor })),
     period,
     fiscalYearStart: fiscalYears.data?.starts_on ?? null,
