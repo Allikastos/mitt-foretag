@@ -2,6 +2,14 @@
 
 Senast uppdaterad 2026-12-08
 
+## Ekonomiinriktad webb och guider 2026-12-08
+
+- Publika huvudval är Redovisning, Hubben och Ekonomiguider. Redovisning behåller `/tjanster/redovisning`, Hubben får den publika adressen `/hubben`, guideindexet behåller `/blogg` och två äldre ekonomiguider återställs. Den [redaktionella planen](ekonomiguider/publiceringsplan.md) innehåller URL-inventering, sex veckors planering, tre utkast för sakgranskning och publiceringsrutinen.
+- Startsidan och den publika Hub-sidan visar utsnitt från verifikation A2 i det isolerade syntetiska företaget Studio Exempel. Den visar länken till ett fiktivt originalunderlag. Mobilen laddar ett eget, tätare utsnitt. Bokföringsöversikten har rubriken Bokföring och en separat förhandsmärkning. Ljus Nova är standard och Grafit kunde förhandsvisas utan att spara.
+- Chrome-provet vid 1366 × 768 och 390 × 844 visade att huvudnavigation och produktbild fungerar i båda formaten. Ingen sidscrollning uppstod på startsidan eller i bokföringsöversikten. Aktiv meny, helradshover, pilrörelse, tangentbordsfokus och Escape i mobilmenyn verifierades. CSS-regeln för minskad rörelse behölls.
+- Lokalt HTTP-prov verifierade åtta kanoniska titlar och metabeskrivningar, tre 308-svar, äldre rådgivningsadress som 404 och ekonomisitemap. Ett syntetiskt utkast, en framtida schemalagd post och en post från annat webbplatsomfång saknades i guideindex, artikelvy och sitemap. En passerad publiceringstid gav automatiskt 200 och uppdaterade båda listorna. Inga nya guider lades in i extern miljö.
+- Typkontroll och riktad lint passerade. Produktionsbygget passerade med webpack i den isolerade kopian. Turbopack stannade på kopians symlänkade `node_modules`. Bokföringslogiken var oförändrad. Före webbpublicering behöver tjänstebeskrivningen och sakgranskningen godkännas samt marknadsredaktörens åtkomst bekräftas.
+
 ## Lokalt designprov för startsidan och bokföringsöversikten 2026-12-08
 
 - Startsidan behåller webbstudions erbjudande och huvudsakliga kontaktväg. Ett beskuret exempel från den lokala Hubben visar en förhandsversion med syntetiska data.

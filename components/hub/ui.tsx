@@ -4,11 +4,13 @@ import type { PropsWithChildren } from "react";
 export function HubShell({
   children,
   title,
+  badge,
   description,
   actions,
   compact = false,
 }: PropsWithChildren<{
   title: string;
+  badge?: string;
   description?: string;
   actions?: React.ReactNode;
   compact?: boolean;
@@ -22,11 +24,14 @@ export function HubShell({
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-[var(--hub-accent-strong)]">
             Altura Nova Hub
           </p>
-          <h1 className={`font-semibold tracking-[-0.04em] text-[var(--hub-text)] ${
-            compact ? "mt-1 text-[1.6rem] leading-tight sm:text-[2rem]" : "mt-3 text-[1.8rem] md:text-[2.15rem]"
-          }`}>
-            {title}
-          </h1>
+          <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${compact ? "mt-1" : "mt-3"}`}>
+            <h1 className={`font-semibold tracking-[-0.04em] text-[var(--hub-text)] ${
+              compact ? "text-[1.6rem] leading-tight sm:text-[2rem]" : "text-[1.8rem] md:text-[2.15rem]"
+            }`}>
+              {title}
+            </h1>
+            {badge && <span className="rounded-full bg-[var(--hub-chip)] px-2.5 py-1 text-xs font-medium text-[var(--hub-accent-strong)]">{badge}</span>}
+          </div>
           {description ? (
             <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--hub-muted)]">
               {description}

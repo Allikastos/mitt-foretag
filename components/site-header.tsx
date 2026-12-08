@@ -9,8 +9,7 @@ import { navigationItems } from "@/lib/site";
 import { SectionContainer } from "./section-container";
 
 function isActivePath(pathname: string, href: string) {
-  const path = href.split("#")[0];
-  return path !== "/" && (pathname === path || pathname.startsWith(path + "/"));
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function SiteHeader() {
@@ -58,7 +57,7 @@ export function SiteHeader() {
               onClick={() => setIsMenuOpen(false)}
               className="altura-menu-link hidden min-h-11 items-center justify-center rounded-full bg-[var(--altura-indigo)] px-5 text-sm font-semibold text-white hover:bg-[#292e63] sm:inline-flex"
             >
-              {SITE_CONFIG.cta.primaryShort}
+              Kontakt
             </Link>
             <button type="button" ref={menuToggle} aria-expanded={isMenuOpen} aria-controls="mobile-navigation" aria-label={isMenuOpen ? "Stäng meny" : "Öppna meny"}
               onClick={() => setIsMenuOpen((open) => !open)}
@@ -76,7 +75,7 @@ export function SiteHeader() {
             aria-current={pathname === "/kontakt" ? "page" : undefined}
             className="altura-menu-link flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold text-[var(--altura-indigo)] hover:bg-[var(--altura-indigo-light)] aria-[current=page]:bg-[var(--altura-indigo-light)] sm:hidden"
           >
-            {SITE_CONFIG.cta.primaryShort} <span aria-hidden="true" className="altura-menu-arrow ml-auto">→</span>
+            Kontakt <span aria-hidden="true" className="altura-menu-arrow ml-auto">→</span>
           </Link>
         </nav>
       </SectionContainer>

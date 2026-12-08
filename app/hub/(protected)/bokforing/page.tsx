@@ -103,7 +103,8 @@ export default async function HubAccountingPage({ searchParams }: {
   return (
     <HubShell
       compact
-      title="Bokföring – förhandsversion"
+      title="Bokföring"
+      badge="Förhandsversion"
       actions={(
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {canPersist && (

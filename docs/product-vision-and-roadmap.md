@@ -2,7 +2,8 @@
 
 > **Aktuell Hub-prioritering från 24 november 2026:** Bokföring är Hubs
 > huvudprogram. Den ersätter den tidigare prioriteringen av webbstudio/CRM för
-> Hubben, men ändrar inte marknadswebbens erbjudande eller priser. Befintliga
+> Hubben. Marknadswebbens ekonomiinriktning förbereds lokalt från 8 december
+> enligt [publiceringsplanen](ekonomiguider/publiceringsplan.md). Befintliga
 > sidomoduler bevaras som tillval. Se
 > [`implementation-status.md`](implementation-status.md) för faktiskt läge.
 

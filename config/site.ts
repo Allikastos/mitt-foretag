@@ -5,10 +5,10 @@ export const SITE_CONFIG = {
   logoPath: "/loggor/logo-colored-two-rows.png",
   footerLogoPath: "/loggor/logo-white-one-row.png",
   description:
-    "Moderna och mobilanpassade hemsidor för företag, personligt framtagna till ett tydligt fast pris.",
+    "Bokföring och redovisning, praktiska ekonomiguider och Altura Nova Hub i förhandsversion.",
   domain: "alturanova.se",
   url: "https://alturanova.se",
-  tagline: "Din personliga webbstudio",
+  tagline: "Bokföring och redovisning",
   cta: {
     primary: "Få ett kostnadsfritt förslag",
     primaryShort: "Få ett förslag",

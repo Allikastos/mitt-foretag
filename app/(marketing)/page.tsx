@@ -1,186 +1,42 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ContactForm } from "@/components/contact-form";
-import { WebsitePreview } from "@/components/marketing/website-preview";
+import { VoucherPreview } from "@/components/marketing/voucher-preview";
 import { SectionContainer } from "@/components/section-container";
-import { SITE_CONFIG } from "@/config/site";
 import { createMetadata } from "@/lib/metadata";
-import { demoProjects, processSteps, services } from "@/lib/site";
 
-export const metadata = createMetadata(
-  "Hemsidor för småföretag till fast pris",
-  "Professionella, snabba och mobilanpassade hemsidor för småföretag med personlig kontakt och tydligt fast pris.",
-  { pathname: "/" }
-);
+const description = "Altura Nova bygger en arbetsyta där du kan följa företagets ekonomi från kvitto och faktura till verifikation och rapport.";
 
-const problems = [
-  { title: "Du saknar hemsida", text: "Kunder söker efter dig men hittar ingen tydlig plats som förklarar vad du gör eller hur de tar kontakt." },
-  { title: "Sidan känns gammal", text: "Verksamheten har utvecklats, men hemsidan visar inte längre nivån på det arbete du faktiskt levererar." },
-  { title: "Mobilen fungerar dåligt", text: "Besökaren behöver zooma, leta eller vänta. Då blir nästa företag i sökresultatet ofta enklare att välja." },
-];
-
-const faqs = [
-  { question: "Vad behöver jag ha klart innan vi börjar?", answer: "Det räcker att du kan beskriva verksamheten, de viktigaste tjänsterna och vilka kunder du vill nå. Jag hjälper dig att strukturera befintligt material och se vad som saknas." },
-  { question: "Ingår domän och publicering?", answer: "Jag hjälper dig med domän och publicering. Eventuella externa kostnader för domän eller särskilda tjänster redovisas tydligt innan något beställs." },
-  { question: "Kan jag ändra innehållet senare?", answer: "Ja. Mindre ändringar kan göras separat eller inom Altura Trygg. Större ombyggnader och nya funktioner offereras innan arbetet startar." },
-  { question: "Är priserna inklusive moms?", answer: "Nej. Alla priser på webbplatsen är introduktionspriser exklusive moms och gäller den tydligt beskrivna omfattningen." },
-  { question: "Bygger du e-handel och avancerade webbappar?", answer: "Inte inom de här paketen. Fokus är tydliga företagshemsidor. Om behovet ligger utanför omfattningen säger jag det tidigt, innan du lägger tid på fel upplägg." },
-];
+export const metadata = createMetadata("Bokföring och redovisning", description, { pathname: "/" });
 
 export default function HomePage() {
   return (
     <>
-      <section className="border-b border-[#e2e1e9] bg-[var(--altura-paper)] pb-12 pt-9 text-[var(--altura-graphite)] sm:py-16 lg:py-20">
-        <SectionContainer>
-          <div className="grid items-center gap-9 lg:grid-cols-[1.04fr_0.96fr] lg:gap-10 xl:gap-14">
-            <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-[var(--altura-indigo)]">Din personliga webbstudio</p>
-              <h1 className="mt-4 max-w-[13ch] text-[clamp(2.5rem,5.5vw,4.35rem)] font-semibold leading-[1.02] tracking-[-0.06em]">
-                Professionella hemsidor för småföretag <span className="text-[var(--altura-indigo)]">– till fast pris</span>
+      <section className="border-b border-[#e2e1e9] bg-[var(--altura-paper)] py-10 lg:py-18">
+        <SectionContainer className="xl:max-w-[82rem]">
+          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
+            <div>
+              <h1 className="max-w-[13ch] text-[clamp(2.85rem,5vw,5rem)] font-semibold leading-[1.01] tracking-[-0.06em]">
+                Bokföring och <span className="text-[var(--altura-indigo)]">redovisning</span>
               </h1>
-              <p className="mt-5 max-w-[39ch] text-base leading-relaxed text-[var(--altura-ink-muted)] sm:text-lg">
-                Jag bygger moderna, snabba och mobilanpassade företagshemsidor med personlig kontakt genom hela processen.
-              </p>
+              <p className="mt-5 max-w-[42ch] text-base leading-relaxed text-[var(--altura-ink-muted)] sm:text-lg">{description}</p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link href="/kontakt" className="altura-menu-link inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--altura-indigo)] px-5 text-sm font-semibold text-white hover:bg-[#292e63]">
-                  Få ett kostnadsfritt förslag <span aria-hidden="true" className="altura-menu-arrow">→</span>
+                <Link href="/hubben" className="altura-menu-link inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--altura-indigo)] px-5 text-sm font-semibold text-white hover:bg-[#292e63]">
+                  Se Hubben <span aria-hidden="true" className="altura-menu-arrow">→</span>
                 </Link>
-                <Link href="/exempel" className="altura-menu-link inline-flex min-h-12 items-center rounded-full border border-[#d1d2e0] bg-white px-5 text-sm font-semibold text-[var(--altura-indigo)] hover:bg-[var(--altura-indigo-light)]">Se exempel</Link>
+                <Link href="/blogg" className="altura-menu-link inline-flex min-h-12 items-center rounded-full border border-[#d1d2e0] bg-white px-5 text-sm font-semibold text-[var(--altura-indigo)] hover:bg-[var(--altura-indigo-light)]">
+                  Läs ekonomiguiderna
+                </Link>
               </div>
             </div>
-
-            <figure className="min-w-0 rounded-3xl bg-[var(--altura-indigo-light)] p-3 sm:p-5">
-              <figcaption className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-[var(--altura-indigo)] sm:mb-4">
-                <span className="text-sm font-semibold">Altura Nova Hub</span>
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-medium">Förhandsversion</span>
-              </figcaption>
-              <Image
-                src="/bilder/hub-bokforing-forhandsversion.jpg"
-                alt="Bokföringsöversikten med Ny verifikation och en checklista för den valda perioden."
-                width={1026}
-                height={448}
-                sizes="(min-width: 1024px) 480px, 90vw"
-                preload
-                className="h-auto w-full rounded-xl border border-[#dcdce7] bg-white"
-              />
-              <p className="mt-3 px-1 text-sm leading-5 text-[var(--altura-ink-muted)]">Bokföringsöversikten med syntetiska exempeldata.</p>
-            </figure>
+            <VoucherPreview preload />
           </div>
         </SectionContainer>
       </section>
-
-      <section className="py-16 md:py-24">
+      <section className="py-12 sm:py-16">
         <SectionContainer>
           <div className="max-w-2xl">
-            <p className="text-xs font-bold tracking-[0.2em] text-[#e86f44] uppercase">Känner du igen läget?</p>
-            <h2 className="mt-5 text-4xl font-semibold tracking-[-0.05em] text-[#173f35] text-balance md:text-5xl">En hemsida ska hjälpa kunden vidare, inte skapa fler frågetecken.</h2>
-          </div>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {problems.map((problem, index) => (
-              <article key={problem.title} className="rounded-[2rem] border border-[#173f35]/10 bg-white/65 p-7">
-                <span className="text-xs font-bold text-[#e86f44]">0{index + 1}</span>
-                <h3 className="mt-8 text-2xl font-semibold tracking-[-0.035em] text-[#173f35]">{problem.title}</h3>
-                <p className="mt-4 text-base leading-7 text-[#617169]">{problem.text}</p>
-              </article>
-            ))}
-          </div>
-        </SectionContainer>
-      </section>
-
-      <section className="py-16 md:py-24">
-        <SectionContainer>
-          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-            <div className="max-w-2xl">
-              <p className="text-xs font-bold tracking-[0.2em] text-[#e86f44] uppercase">Exempel på nivån</p>
-              <h2 className="mt-5 text-4xl font-semibold tracking-[-0.05em] text-[#173f35] md:text-5xl">Tre branscher. Tre tydliga uttryck.</h2>
-              <p className="mt-5 text-base leading-7 text-[#617169]">Koncepten visar möjlig leveransnivå och är inte riktiga kundprojekt.</p>
-            </div>
-            <Link href="/exempel" className="text-sm font-semibold text-[#173f35] underline decoration-[#e86f44] decoration-2 underline-offset-4">Se alla demokoncept</Link>
-          </div>
-          <div className="mt-10 grid gap-6 lg:grid-cols-3">
-            {demoProjects.map((project) => (
-              <article key={project.slug}>
-                <WebsitePreview {...project} compact />
-                <div className="mt-4 flex items-center justify-between gap-4 px-1"><div><p className="text-xs font-bold tracking-[0.16em] text-[#e86f44] uppercase">{project.label}</p><h3 className="mt-1 font-semibold text-[#173f35]">{project.name}</h3></div><Link href={project.industryHref} className="text-right text-sm text-[#617169] underline decoration-[#e86f44]/60 underline-offset-4">{project.industry}</Link></div>
-              </article>
-            ))}
-          </div>
-        </SectionContainer>
-      </section>
-
-      <section className="py-16 md:py-24">
-        <SectionContainer>
-          <div className="grid gap-6 rounded-[2.5rem] border border-[#173f35]/10 bg-[#fffdf8] p-7 md:p-10 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:gap-14">
-            <div>
-              <p className="text-xs font-bold tracking-[0.2em] text-[#e86f44] uppercase">Hemsida till företag</p>
-              <h2 className="mt-5 text-4xl font-semibold tracking-[-0.05em] text-[#173f35] text-balance md:text-5xl">
-                En företagshemsida som är tydlig före den är avancerad.
-              </h2>
-              <p className="mt-5 text-base leading-8 text-[#617169]">
-                Varje sida byggs kring vad kunderna behöver förstå och göra. Du får en genomarbetad struktur, mobilanpassning och grundläggande SEO inom en tydligt beskriven omfattning och till fast pris.
-              </p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Link href="/hemsida-for-malare" className="rounded-[1.35rem] bg-[#eef2ec] p-5 text-sm font-semibold text-[#173f35] transition hover:bg-[#e5ebe4]">Hemsida för målare <span aria-hidden="true">→</span></Link>
-              <Link href="/hemsida-for-konsultbolag" className="rounded-[1.35rem] bg-[#eef2ec] p-5 text-sm font-semibold text-[#173f35] transition hover:bg-[#e5ebe4]">Hemsida för konsultbolag <span aria-hidden="true">→</span></Link>
-              <Link href="/hemsida-for-salong" className="rounded-[1.35rem] bg-[#eef2ec] p-5 text-sm font-semibold text-[#173f35] transition hover:bg-[#e5ebe4]">Hemsida för salong <span aria-hidden="true">→</span></Link>
-              <Link href="/blogg" className="rounded-[1.35rem] bg-[#173f35] p-5 text-sm font-semibold text-white transition hover:bg-[#245448]">Guider inför webbprojektet <span aria-hidden="true">→</span></Link>
-            </div>
-          </div>
-        </SectionContainer>
-      </section>
-
-      <section className="py-16 md:py-24">
-        <SectionContainer>
-          <div className="rounded-[2.75rem] bg-[#173f35] px-6 py-10 text-white md:px-10 md:py-14 lg:px-14">
-            <div className="max-w-2xl">
-              <p className="text-xs font-bold tracking-[0.2em] text-[#f3b89f] uppercase">Tydliga paket</p>
-              <h2 className="mt-5 text-4xl font-semibold tracking-[-0.05em] text-balance md:text-5xl">Du ska veta vad du köper innan vi börjar.</h2>
-              <p className="mt-5 text-base leading-7 text-white/65">Introduktionspriser exklusive moms. Inga diffusa timbanker eller överraskningar inom avtalad omfattning.</p>
-            </div>
-            <div className="mt-10 grid gap-5 lg:grid-cols-3">
-              {services.map((service, index) => (
-                <article key={service.slug} className={`flex flex-col rounded-[2rem] p-7 ${index === 1 ? "bg-[#e86f44] text-white" : "bg-white/8 text-white"}`}>
-                  <p className={`text-xs font-bold tracking-[0.16em] uppercase ${index === 1 ? "text-white/75" : "text-[#f3b89f]"}`}>{service.label}</p>
-                  <h3 className="mt-5 text-2xl font-semibold">{service.title}</h3>
-                  <p className="mt-3 min-h-20 text-sm leading-7 text-white/70">{service.summary}</p>
-                  <p className="mt-7 text-4xl font-semibold tracking-[-0.05em]">{service.price}<span className="ml-1 text-sm tracking-normal text-white/60">{service.suffix}</span></p>
-                  <p className="mt-1 text-xs text-white/55">exkl. moms</p>
-                  <Link href={service.href} className="mt-8 inline-flex items-center justify-center rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#173f35]">Se vad som ingår</Link>
-                </article>
-              ))}
-            </div>
-          </div>
-        </SectionContainer>
-      </section>
-
-      <section id="process" className="scroll-mt-28 py-16 md:py-24">
-        <SectionContainer>
-          <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
-            <div><p className="text-xs font-bold tracking-[0.2em] text-[#e86f44] uppercase">Så fungerar det</p><h2 className="mt-5 text-4xl font-semibold tracking-[-0.05em] text-[#173f35] md:text-5xl">Från idé till lanserad sida i fyra lugna steg.</h2><p className="mt-5 text-base leading-7 text-[#617169]">Du behöver inte kunna webb. Jag håller ihop struktur, design och teknik och visar tydligt vad som behövs från dig.</p></div>
-            <ol className="grid gap-4 sm:grid-cols-2">
-              {processSteps.map((step) => <li key={step.number} className="rounded-[1.75rem] border border-[#173f35]/10 bg-white/65 p-6"><span className="text-xs font-bold text-[#e86f44]">{step.number}</span><h3 className="mt-6 text-xl font-semibold text-[#173f35]">{step.title}</h3><p className="mt-3 text-sm leading-7 text-[#617169]">{step.description}</p></li>)}
-            </ol>
-          </div>
-        </SectionContainer>
-      </section>
-
-      <section className="py-16 md:py-24">
-        <SectionContainer>
-          <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
-            <div className="rounded-[2.25rem] bg-[#e86f44] p-8 text-white md:p-10"><p className="text-xs font-bold tracking-[0.2em] text-white/70 uppercase">Personligt hela vägen</p><h2 className="mt-5 text-4xl font-semibold tracking-[-0.05em]">Hej, jag heter Albin.</h2><p className="mt-6 text-base leading-8 text-white/80">Jag driver Altura Nova och bygger hemsidor för företag som vill se professionella ut utan ett onödigt tungt byråprojekt.</p><p className="mt-4 text-base leading-8 text-white/80">Du har samma kontakt från första brief till lansering. Det gör besluten snabbare och ansvarsfördelningen enkel.</p><Link href="/om" className="mt-8 inline-flex rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#173f35]">Läs mer om Altura Nova</Link></div>
-            <div className="rounded-[2.25rem] border border-[#173f35]/10 bg-[#fffdf8] p-8 md:p-10"><p className="text-xs font-bold tracking-[0.2em] text-[#e86f44] uppercase">Vanliga frågor</p><div className="mt-6 divide-y divide-[#173f35]/10">{faqs.map((faq) => <details key={faq.question} className="group py-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-6 font-semibold text-[#173f35]"><span>{faq.question}</span><span aria-hidden="true" className="text-xl text-[#e86f44] transition group-open:rotate-45">+</span></summary><p className="mt-3 max-w-2xl pr-8 text-sm leading-7 text-[#617169]">{faq.answer}</p></details>)}</div></div>
-          </div>
-        </SectionContainer>
-      </section>
-
-      <section className="pb-10 pt-16 md:pt-24">
-        <SectionContainer>
-          <div className="marketing-grid overflow-hidden rounded-[2.75rem] border border-[#173f35]/10 bg-[#fffdf8] p-7 md:p-12">
-            <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-              <div><p className="text-xs font-bold tracking-[0.2em] text-[#e86f44] uppercase">Kostnadsfritt första steg</p><h2 className="mt-5 text-4xl font-semibold tracking-[-0.05em] text-[#173f35] md:text-5xl">Berätta kort om företaget.</h2><p className="mt-5 text-base leading-7 text-[#617169]">Jag återkommer normalt inom en arbetsdag med frågor eller ett tydligt nästa steg. Du binder dig inte till något.</p><div className="mt-7 text-sm leading-7 text-[#617169]"><p>{SITE_CONFIG.contact.email}</p><p>{SITE_CONFIG.contact.phoneDisplay}</p></div></div>
-              <ContactForm />
-            </div>
+            <h2 className="text-3xl font-semibold tracking-tight">Redovisning med tydliga underlag</h2>
+            <p className="mt-4 leading-7 text-[var(--altura-ink-muted)]">Altura Nova utvecklar ett redovisningsupplägg kring löpande bokföring, avstämning och uppföljning. Du kan läsa om upplägget, se ett exempel från Hubben och ta kontakt för att prata om ditt företags behov.</p>
+            <Link href="/tjanster/redovisning" className="altura-menu-link mt-5 inline-block text-sm font-semibold text-[var(--altura-indigo)] underline underline-offset-4">Läs om redovisningen</Link>
           </div>
         </SectionContainer>
       </section>

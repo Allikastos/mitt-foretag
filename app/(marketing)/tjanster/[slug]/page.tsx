@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CTABlock } from "@/components/cta-block";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { PageIntro } from "@/components/page-intro";
@@ -14,7 +14,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> { c
 
 export default async function ServicePage({ params }: Props) {
   const { slug } = await params;
-  if (["redovisning", "rapportering", "radgivning"].includes(slug)) permanentRedirect("/tjanster");
   const service = getServiceBySlug(slug);
   if (!service) notFound();
   return <>

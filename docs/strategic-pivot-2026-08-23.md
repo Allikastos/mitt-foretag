@@ -2,8 +2,9 @@
 
 > **Historik och ersatt Hub-prioritering:** Den 24 november 2026 ersattes
 > detta dokuments kortsiktiga Hub-prioritering av beslutet att göra bokföring
-> till Hubs huvudprogram. Marknadswebbens erbjudande, priser och
-> säljvalidering nedan gäller fortfarande. Se
+> till Hubs huvudprogram. Den 8 december förbereddes en ekonomiinriktad
+> marknadswebb lokalt. Webbpaketen och säljvalideringen nedan beskriver den
+> tidigare inriktningen. Se [publiceringsplanen](ekonomiguider/publiceringsplan.md),
 > [`product-vision-and-roadmap.md`](product-vision-and-roadmap.md) och
 > [`implementation-status.md`](implementation-status.md) för den aktuella
 > Hub-riktningen.

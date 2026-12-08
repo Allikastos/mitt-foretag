@@ -46,8 +46,8 @@
 [data-hub-theme="nova"] .hub-navigation-panel {
   --hub-panel: #ffffff;
   --hub-panel-contrast: var(--altura-graphite);
-  --hub-panel-muted: var(--altura-ink-muted);
-  --hub-panel-subtle: #626963;
+  --hub-panel-muted: #414944;
+  --hub-panel-subtle: var(--altura-ink-muted);
   --hub-panel-border: #dcdce7;
   --hub-panel-hover: var(--altura-indigo-light);
   --hub-nav-focus: var(--altura-indigo);
@@ -174,10 +174,8 @@ html {
 }
 
 .marketing-surface {
-  background:
-    radial-gradient(circle at 92% 6%, rgba(232, 111, 68, 0.16), transparent 26rem),
-    radial-gradient(circle at 8% 34%, rgba(102, 151, 132, 0.17), transparent 30rem),
-    #f3f0e8;
+  background: var(--altura-paper);
+  color: var(--altura-graphite);
 }
 
 .marketing-grid {

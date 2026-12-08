@@ -9,7 +9,7 @@ export default function MarketingLayout({
   children: ReactNode;
 }>) {
   return (
-    <div className="marketing-surface flex min-h-screen flex-col text-[#16201c]">
+    <div className="marketing-surface flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1">{children}</main>
       <SiteFooter />

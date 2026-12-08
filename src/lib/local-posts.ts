@@ -185,10 +185,10 @@ export const LOCAL_SEO_POSTS: PostRow[] = [
       <p>Hög redovisningskvalitet handlar inte bara om regelefterlevnad. Det påverkar även beslutskvalitet, kassaflödesplanering och förtroendet i dialog med banker, investerare och styrelse.</p>
       <h2>Vanliga frågor</h2>
       <h3>Hur ofta bör bokföringen stämmas av?</h3>
-      <p>Normalt varje månad, och oftare i verksamheter med hög transaktionsvolym.</p>
+      <p>Gör avstämningen löpande enligt en fast rutin som passar verksamheten. En månadsavstämning kan vara en praktisk utgångspunkt.</p>
       <h3>Är detta relevant även för företag?</h3>
       <p>Ja. Företag kan vara känsliga för fel i likviditet och rapportering, vilket gör rutiner extra viktiga.</p>
-      <p>Vill ni minska felrisk och få bättre ekonomisk kontroll? Läs mer om <a href="/tjanster/redovisning">redovisning</a> och <a href="/tjanster/radgivning">rådgivning</a>.</p>
+      <p>För fler genomgångar, se <a href="/blogg">ekonomiguiderna</a> eller läs om <a href="/tjanster/redovisning">Altura Novas redovisning</a>.</p>
     `,
     image_url: null,
     seo_title: "Vanliga bokföringsmisstag: checklista för bättre kvalitet",
