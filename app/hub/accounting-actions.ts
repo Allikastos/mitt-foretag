@@ -7,6 +7,7 @@ import {
   accountingEventTypes,
   buildAccountingEventInput,
   createBookkeepingDraft,
+  parseSekToMinor,
   requireAccountingCapability,
   type SupportedBusinessEventType,
 } from "@/src/lib/hub/accounting";
@@ -320,6 +321,85 @@ export async function saveManualJournalDraftAction(formData: FormData) {
   return { draftId: data };
 }
 
+const supplierInvoicesPath = "/hub/bokforing/leverantorsfakturor";
+
+async function redirectToSupplierDraft(
+  supabase: Awaited<ReturnType<typeof requireHubContext>>["supabase"],
+  organizationId: string,
+  date: string,
+  draftId: string,
+) {
+  const { data: period } = await supabase.from("accounting_periods").select("id")
+    .eq("organization_id", organizationId).lte("starts_on", date).gte("ends_on", date).maybeSingle();
+  revalidatePath("/hub/bokforing");
+  redirect(`/hub/bokforing${period ? "?period=" + period.id : ""}#${draftId}`);
+}
+
+export async function saveAbSupplierInvoiceAction(formData: FormData) {
+  requireAccountingRuntime();
+  const { supabase, organization, membership } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
+  requireAccountingCapability(membership.role, "create_draft");
+
+  const date = formData.get("happened_on");
+  const documentId = parseOrganizationId(String(formData.get("document_id") ?? ""));
+  const supplier = String(formData.get("supplier") ?? "").trim();
+  const invoiceNumber = String(formData.get("invoice_number") ?? "").trim();
+  const expenseAccount = String(formData.get("expense_account") ?? "");
+  if (!hubFeatureFlags.documentProcessing || !documentId || !isReportDate(date) || !supplier ||
+      !invoiceNumber || !/^[4-8][0-9]{3}$/.test(expenseAccount)) {
+    redirect(supplierInvoicesPath + "?error=input");
+  }
+
+  let gross: number;
+  let vat: number;
+  try {
+    gross = parseSekToMinor(String(formData.get("gross_sek") ?? ""));
+    vat = parseSekToMinor(String(formData.get("vat_sek") ?? ""));
+  } catch {
+    redirect(supplierInvoicesPath + "?error=input");
+  }
+
+  const { data: draftId, error } = await supabase.rpc("save_ab_supplier_invoice_draft", {
+    target_organization_id: organization.id, target_happened_on: date, target_document_id: documentId,
+    target_supplier: supplier, target_invoice_number: invoiceNumber, target_gross_minor: gross,
+    target_vat_minor: vat, target_expense_account: expenseAccount,
+  });
+  if (!draftId || error) {
+    redirect(supplierInvoicesPath + (error?.code === "23505" ? "?error=duplicate" : "?error=unavailable"));
+  }
+
+  revalidatePath(supplierInvoicesPath);
+  revalidatePath(`/hub/dokument/${documentId}`);
+  await redirectToSupplierDraft(supabase, organization.id, date, draftId);
+}
+
+export async function saveAbSupplierPaymentAction(formData: FormData) {
+  requireAccountingRuntime();
+  const { supabase, organization, membership } = await requireHubContext();
+  requireCurrentOrganization(formData, organization.id);
+  requireAccountingCapability(membership.role, "create_draft");
+
+  const invoiceEntryId = parseOrganizationId(String(formData.get("invoice_entry_id") ?? ""));
+  if (!invoiceEntryId) redirect(supplierInvoicesPath + "?error=unavailable");
+  const journalPath = `/hub/bokforing/verifikation/${invoiceEntryId}`;
+  const date = formData.get("happened_on");
+  if (!isReportDate(date)) redirect(journalPath + "?paymentError=1");
+
+  const { data: invoice, error: invoiceError } = await supabase.from("business_events").select("id")
+    .eq("organization_id", organization.id).eq("event_type", "ab_supplier_invoice")
+    .eq("posted_journal_entry_id", invoiceEntryId).maybeSingle();
+  if (invoiceError || !invoice) redirect(journalPath + "?paymentError=1");
+
+  const { data: draftId, error } = await supabase.rpc("save_ab_supplier_payment_draft", {
+    target_organization_id: organization.id, target_invoice_event_id: invoice.id, target_happened_on: date,
+  });
+  if (!draftId || error) redirect(journalPath + "?paymentError=1");
+
+  revalidatePath(journalPath);
+  await redirectToSupplierDraft(supabase, organization.id, date, draftId);
+}
+
 export async function createJournalReversalAction(formData: FormData) {
   requireAccountingRuntime();
   const { supabase, organization, membership } = await requireHubContext();
@@ -393,6 +473,8 @@ export async function postBookkeepingDraftAction(formData: FormData) {
   });
   revalidatePath("/hub/bokforing");
   revalidatePath("/hub/rapporter", "layout");
+  revalidatePath(supplierInvoicesPath);
+  revalidatePath("/hub/bokforing/verifikation/[id]", "page");
   redirect(`/hub/bokforing/verifikation/${data}`);
 }
 

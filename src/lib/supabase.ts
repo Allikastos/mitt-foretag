@@ -1314,6 +1314,23 @@ export type Database = {
         };
         Returns: string;
       };
+      save_ab_supplier_invoice_draft: {
+        Args: {
+          target_organization_id: string;
+          target_happened_on: string;
+          target_document_id: string;
+          target_supplier: string;
+          target_invoice_number: string;
+          target_gross_minor: number;
+          target_vat_minor: number;
+          target_expense_account: string;
+        };
+        Returns: string;
+      };
+      save_ab_supplier_payment_draft: {
+        Args: { target_organization_id: string; target_invoice_event_id: string; target_happened_on: string };
+        Returns: string;
+      };
       save_ab_opening_balance_draft: {
         Args: {
           target_organization_id: string;

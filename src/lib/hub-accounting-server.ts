@@ -176,7 +176,7 @@ export async function getAccountingOverview() {
     throw firstError;
   }
 
-  const approvalResult = settingsResult.data
+  const approvalResult = settingsResult.data && settingsResult.data.company_form !== "limited_company"
     ? null
     : await supabase.from("accounting_pilot_approvals")
       .select("organization_id, ab_accrual_approved")
@@ -284,7 +284,7 @@ export async function getJournalEntryDetail(journalEntryId: string) {
       ? supabase.from("source_documents").select("document_id")
         .eq("organization_id", organization.id).eq("id", entry.source_document_id).maybeSingle()
       : { data: null, error: null },
-    supabase.from("business_events").select("event_type, facts").eq("organization_id", organization.id)
+    supabase.from("business_events").select("event_type, facts, source_entity_id").eq("organization_id", organization.id)
       .eq("id", entry.business_event_id).maybeSingle(),
     supabase.from("accounting_periods").select("starts_on, ends_on, status")
       .eq("organization_id", organization.id).eq("id", entry.accounting_period_id).maybeSingle(),
@@ -341,10 +341,14 @@ export async function getJournalEntryDetail(journalEntryId: string) {
     ? { id: facts.bankTransactionId, statementId: facts.bankStatementId }
     : null;
 
+  const supplier = await readSupplierVoucherLink(supabase, organization.id, entry.business_event_id, eventResult.data);
   return {
     organization,
     entry,
     bankSource,
+    supplier,
+    canCreateDraft: hubFeatureFlags.accounting && hubFeatureFlags.safeMutations &&
+      hasAccountingCapability(membership.role, "create_draft"),
     lines,
     document: sourceDocument.data,
     period: periodResult.data,
@@ -357,6 +361,48 @@ export async function getJournalEntryDetail(journalEntryId: string) {
     })),
     pendingCorrectionId: pendingDraft.data?.id,
   };
+}
+
+async function readSupplierVoucherLink(
+  supabase: Awaited<ReturnType<typeof requireHubContext>>["supabase"],
+  organizationId: string,
+  eventId: string,
+  event: { event_type: string; source_entity_id: string | null } | null,
+) {
+  if (event?.event_type === "ab_supplier_invoice") {
+    const { data: payment, error } = await supabase.from("business_events")
+      .select("id, posted_journal_entry_id").eq("organization_id", organizationId)
+      .eq("event_type", "ab_supplier_payment").eq("source_entity_id", eventId).maybeSingle();
+    if (error) throw error;
+    if (payment?.posted_journal_entry_id) return { type: "invoice" as const, paymentEntryId: payment.posted_journal_entry_id };
+    if (payment) {
+      const draft = await supabase.from("bookkeeping_drafts").select("id")
+        .eq("organization_id", organizationId).eq("business_event_id", payment.id).maybeSingle();
+      if (draft.error) throw draft.error;
+      return { type: "invoice" as const, paymentDraftId: draft.data?.id };
+    }
+    const [settings, approval] = await Promise.all([
+      supabase.from("company_accounting_settings").select("accounting_enabled, vat_registered")
+        .eq("organization_id", organizationId).maybeSingle(),
+      supabase.from("accounting_pilot_approvals").select("ab_accrual_approved")
+        .eq("organization_id", organizationId).maybeSingle(),
+    ]);
+    if (settings.error) throw settings.error;
+    if (approval.error) throw approval.error;
+    return {
+      type: "invoice" as const,
+      canSavePayment: Boolean(settings.data?.accounting_enabled && settings.data.vat_registered &&
+        approval.data?.ab_accrual_approved),
+    };
+  }
+  if (event?.event_type === "ab_supplier_payment" && event.source_entity_id) {
+    const { data: invoice, error } = await supabase.from("business_events")
+      .select("posted_journal_entry_id").eq("organization_id", organizationId)
+      .eq("event_type", "ab_supplier_invoice").eq("id", event.source_entity_id).maybeSingle();
+    if (error) throw error;
+    return { type: "payment" as const, invoiceEntryId: invoice?.posted_journal_entry_id };
+  }
+  return null;
 }
 
 export async function getReportPeriod(filters: ReportDateFilters): Promise<ReportPeriod> {

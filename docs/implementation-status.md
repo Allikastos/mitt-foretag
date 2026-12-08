@@ -1,6 +1,14 @@
 # Implementeringsstatus: Hub-omstrukturering
 
-Senast uppdaterad 2026-12-07
+Senast uppdaterad 2026-12-08
+
+## Leverantörsfaktura och hel betalning för AB 2026-12-08
+
+- **Flöde.** Ett aktivt, momsregistrerat AB med faktureringsmetoden och uttryckligt plattformsgodkännande kan välja ett befintligt original, ange leverantör och fakturanummer och lämna en svensk faktura med 25 procent avdragsgill moms för granskning. Konton, datum, behörighet, underlagsåtkomst och aktiv pilot kontrolleras i databasen. En hel betalning via 1930 registreras från fakturans verifikation och går genom samma granskning. Fakturans status härleds från betalningens bokförda verifikation.
+- **Lokalt Hub-prov.** Faktura LF-2026-001 bokfördes 20 april som A2 (`c4419766-c059-46c1-bf27-1ef802740721`), debet 5460 med 1 000 kr och 2641 med 250 kr samt kredit 2440 med 1 250 kr. Fakturan visade Obetald även med sparat betalningsutkast. Betalningen bokfördes 4 maj som A3 (`846f7799-7004-429c-9cfa-aff9cab3fec2`), debet 2440 och kredit 1930 med 1 250 kr. Därefter visade A2 Betald. Verifikationerna länkade åt båda håll. Sparandet öppnade granskningskön med fakturans aprilperiod i ett separat utkastprov.
+- **Rapporter och uttag.** Utgående skuld på 2440 var 1 250 kr i april och 0 kr efter betalningen. Både A2 och A3 gick att öppna från huvudboken. Ruta 48 visade 250 kr för april, 0 kr för maj och 250 kr för hela urvalet. Det företagsavgränsade uttaget innehöll båda händelserna och verifikationerna, konteringsrader, rapportbelopp, revisionshändelser och originalet med matchande SHA-256. Ett annat företag nekades båda verifikationerna, konteringsraderna och den privata originalfilen.
+- **Grindar.** Ett identiskt betalningsomförsök returnerade befintligt utkast och en ändrad begäran nekades. Ett redan godkänt betalningsutkast gick inte att bokföra efter låsning av perioden. `20261208154424_ab_supplier_invoice_payment.sql` registrerades som nummer 36 i den isolerade lokala kedjan. 51 riktade databaskontroller, 16 projekttester, typkontroll och riktad lint passerade.
+- **Senare etapper.** Delbetalningar, kreditfakturor och rättelser, andra momssatser och valutor, bankmatchning av betalningen samt kundfaktura med betalning ligger utanför detta leverantörsflöde.
 
 ## Releasegenomgång 2026-12-07
 

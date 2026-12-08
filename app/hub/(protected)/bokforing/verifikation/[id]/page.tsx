@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { HubCard, HubShell, StatusBadge } from "@/components/hub/ui";
-import { createJournalReversalAction } from "@/app/hub/accounting-actions";
+import { Field, HubCard, HubShell, StatusBadge, inputClassName } from "@/components/hub/ui";
+import { createJournalReversalAction, saveAbSupplierPaymentAction } from "@/app/hub/accounting-actions";
 import { bankReconciliationEnabled, bankReconciliationPath } from "@/src/lib/hub-bank-reconciliation-server";
 import { getJournalEntryDetail } from "@/src/lib/hub-accounting-server";
+
+import { SubmitButton } from "@/components/hub/submit-button";
 
 const periodStatusLabels = { open: "Öppen", locked: "Låst", review: "Under granskning" };
 
@@ -57,9 +59,9 @@ export default async function JournalEntryPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ correctionError?: string }>;
+  searchParams: Promise<{ correctionError?: string; paymentError?: string }>;
 }) {
-  const [{ id }, { correctionError }] = await Promise.all([params, searchParams]);
+  const [{ id }, { correctionError, paymentError }] = await Promise.all([params, searchParams]);
   const detail = await getJournalEntryDetail(id).catch(() => null);
 
   if (!detail) notFound();
@@ -101,6 +103,37 @@ export default async function JournalEntryPage({
           </div>
         )}
       </HubCard>
+
+      {detail.supplier?.type === "invoice" && (
+        <HubCard>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-semibold">Betalning</h2>
+            <StatusBadge tone={detail.supplier.paymentEntryId ? "success" : "neutral"}>
+              {detail.supplier.paymentEntryId ? "Betald" : "Obetald"}
+            </StatusBadge>
+          </div>
+          {paymentError && <p role="alert" className="mt-2">Kontrollera att betalningsdatumet är efter fakturadatumet och ligger i en öppen period.</p>}
+          {detail.supplier.paymentEntryId ? (
+            <Link className="mt-2 inline-block underline" href={`/hub/bokforing/verifikation/${detail.supplier.paymentEntryId}`}>Öppna betalningsverifikationen</Link>
+          ) : detail.supplier.paymentDraftId ? (
+            <Link className="mt-2 inline-block underline" href={`/hub/bokforing#${detail.supplier.paymentDraftId}`}>Öppna betalningsutkastet i granskningskön</Link>
+          ) : detail.supplier.canSavePayment && detail.canCreateDraft && (
+            <form action={saveAbSupplierPaymentAction} className="mt-3 space-y-3">
+              <input type="hidden" name="organization_id" value={detail.organization.id} />
+              <input type="hidden" name="invoice_entry_id" value={detail.entry.id} />
+              <p className="text-sm">Hela skulden regleras mot 1930 när betalningen är granskad och bokförd.</p>
+              <Field label="Betalningsdatum"><input type="date" name="happened_on" required className={inputClassName} /></Field>
+              <SubmitButton>Spara betalningsutkast för granskning</SubmitButton>
+            </form>
+          )}
+        </HubCard>
+      )}
+
+      {detail.supplier?.type === "payment" && detail.supplier.invoiceEntryId && (
+        <HubCard>
+          <Link className="underline" href={`/hub/bokforing/verifikation/${detail.supplier.invoiceEntryId}`}>Öppna leverantörsfakturan</Link>
+        </HubCard>
+      )}
 
       {detail.bankSource && bankReconciliationEnabled() && (
         <HubCard>

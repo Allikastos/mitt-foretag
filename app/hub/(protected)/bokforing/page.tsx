@@ -110,6 +110,7 @@ export default async function HubAccountingPage({ searchParams }: {
               {isAb ? "Ny öppningsbalans" : "Ny verifikation"}
             </Link>
           )}
+          {isAb && <Link className="underline" href="/hub/bokforing/leverantorsfakturor">Leverantörsfakturor</Link>}
           <Link className="underline" href="/hub/bokforing/verifikationer">Verifikationsregister</Link>
         </div>
       )}
@@ -302,7 +303,7 @@ export default async function HubAccountingPage({ searchParams }: {
       <div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
         {isAb ? <HubCard>
           <h2 className="font-semibold">Aktiebolag · faktureringsmetoden</h2>
-          <p>AB-piloten omfattar öppningsbalans, granskning och rapporter. Fakturor och betalningar kommer i en senare etapp.</p>
+          <p>AB-piloten omfattar öppningsbalans, svenska leverantörsfakturor med 25 procent moms och hela betalningar i SEK.</p>
         </HubCard> : <AccountingPreview
           organizationId={overview.organization.id}
           canPersist={canPersist}
