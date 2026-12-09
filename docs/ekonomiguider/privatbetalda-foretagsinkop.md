@@ -1,31 +1,34 @@
-# Privatbetalda företagsinköp i enskild firma
+# Hur bokför jag ett företagsinköp som jag betalat privat i en enskild firma?
 
-- **Status** · Utkast för sakgranskning
+- **Status** · Redaktionsutkast 2026-12-09. Sakgranskare och granskningsdatum återstår.
 - **Mål-URL** · `/blogg/privatbetalda-foretagsinkop`
-- **Metabeskrivning** · Så håller du isär privat betalning och företagets kostnad när du betalar ett företagsinköp med egna pengar i en enskild firma.
+- **Metabeskrivning** · Bokför ett privatbetalt företagsinköp i enskild firma som egen insättning. Se hur 125 kr fördelas på kostnad och ingående moms.
 
-En företagare köper kontorsmaterial för 125 kr och betalar med sitt privata kort. Köpet kan höra till verksamheten även om det inte syns på företagets kontoutdrag. Bokföringen behöver visa både vad som köptes och hur köpet finansierades.
+## Direktsvar
 
-## Samla underlaget
+I en enskild firma bokför du ett privatbetalt inköp som hör till verksamheten mot eget kapital, normalt som egen insättning. Dela upp beloppet på kostnad och ingående moms om momsen är avdragsgill. Företagskontot påverkas först om pengar faktiskt rör sig på det kontot.
 
-Spara kvittot eller fakturan. Notera vad inköpet avser, vilket datum det gjordes och hur det betalades. Spara även den relevanta betalningsuppgiften om originalet inte visar vem som betalade. Kontrollera att utgiften hör till verksamheten. Ett privat kort gör inte en privat utgift till en företagskostnad.
+## Exempel: ett fiktivt kvitto på 125 kr
 
-## Exempel med avdragsgill moms
+Du betalar kontorsmaterial med privat kort. Hela köpet används i momspliktig verksamhet och underlaget styrker avdrag för hela momsen. Vid 25 % moms är kostnaden 125 / 1,25 = 100 kr och momsen 125 − 100 = 25 kr. Med en vanlig BAS-kontoplan kan du kontera:
 
-Anta att hela inköpet avser momspliktig verksamhet och att underlaget styrker 25 kr i avdragsgill ingående moms. I ett vanligt BAS-upplägg för enskild firma kan ett enkelt exempel se ut så här:
+- **Debet 5460, Förbrukningsmaterial:** 100,00 kr.
+- **Debet 2641, Debiterad ingående moms:** 25,00 kr.
+- **Kredit 2018, Övriga egna insättningar:** 125,00 kr.
 
-| Konto | Debet | Kredit |
-| --- | ---: | ---: |
-| 5460 Förbrukningsmaterial | 100,00 kr | |
-| 2641 Ingående moms | 25,00 kr | |
-| 2018 Övriga egna insättningar | | 125,00 kr |
+Debet och kredit blir vardera 125,00 kr. Konto 1930 ändras inte. En senare överföring till privatkontot är en separat händelse och ska inte lägga till samma kostnad eller moms igen.
 
-Inköpet täcks av en egen insättning. Företagets bankkonto 1930 påverkas när pengar faktiskt rör sig på företagskontot. Om du senare för över pengar till dig själv ska överföringen bedömas och dokumenteras som en egen händelse utan att bokföra inköpet eller momsen en gång till.
+## Kontrollera underlag, metod och företagsform
 
-## När exemplet behöver anpassas
+Spara kvitto eller faktura och dokumentera vem som betalade. Exemplet gäller ett vanligt svenskt inköp med privat betalning direkt vid köpet. Dokumentera både fakturan och betalningen om datumen skiljer sig. Med faktureringsmetoden kan skulden redan ha bokförts innan du betalar.
 
-Gör en separat bedömning om inköpet används både privat och i verksamheten, gäller inventarier eller saknar tillräckligt momsunderlag. I ett aktiebolag behöver du bedöma bolagets kostnad och eventuell skuld till den som gjort utlägget. Använd konton för eget kapital som passar den aktuella företagsformen och den egna kontoplanen.
+Om momsen helt saknar avdragsrätt ingår den normalt i kostnaden eller anskaffningsvärdet, förutsatt att inköpet hör till verksamheten. Bedöm blandad användning och inventarier separat. I ett aktiebolag kan utlägget innebära en skuld från bolaget till den som betalat. Konto 2018 i exemplet gäller enskild firma.
 
-Källor för sakgranskning: [Skatteverket om inköp till företaget](https://www.skatteverket.se/foretag/moms/kopavarorochtjanster/inkoptillforetaget.4.7459477810df5bccdd480005156.html), [Skatteverket om enskild näringsverksamhet och eget kapital](https://www.skatteverket.se/foretag/drivaforetag/foretagsformer/enskildnaringsverksamhet.4.5c13cb6b1198121ee8580002518.html).
+## Så såg provet ut i Hubben
 
-**Granska före publicering** · kontonamn, momsunderlag vid blandad användning och beskrivningen av en senare överföring.
+I ett verifierat syntetiskt pilotprov valdes ett uppladdat fiktivt kvitto i **Ny verifikation**. Utkastet granskades och bokfördes. Originalet kunde följas från verifikationen. I motsvarande rapportprov ökade ruta 48 med 25 kr och 1930 var oförändrat. [Se verifikationen i den publika förhandsvisningen](/hubben).
+
+## Källor
+
+- [Skatteverket om inköp, underlag och avdrag för ingående moms](https://www.skatteverket.se/foretag/moms/kopavarorochtjanster/inkoptillforetaget.4.7459477810df5bccdd480005156.html)
+- [Skatteverket om egna insättningar och eget kapital i enskild näringsverksamhet](https://www.skatteverket.se/foretag/drivaforetag/foretagsformer/enskildnaringsverksamhet.4.5c13cb6b1198121ee8580002518.html)

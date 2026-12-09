@@ -1,30 +1,30 @@
-# Kontantmetoden och faktureringsmetoden
+# Vad är skillnaden mellan kontantmetoden och faktureringsmetoden?
 
-- **Status** · Utkast för sakgranskning
+- **Status** · Redaktionsutkast 2026-12-09. Sakgranskare och granskningsdatum återstår.
 - **Mål-URL** · `/blogg/kontantmetoden-och-faktureringsmetoden`
-- **Metabeskrivning** · Förstå när en faktura och betalning bokförs med kontantmetoden respektive faktureringsmetoden och vad du behöver kontrollera vid bokslut.
+- **Metabeskrivning** · Se när fakturan, betalningen och momsen bokförs med kontantmetoden och faktureringsmetoden. Exempel med en faktura på 1 250 kr.
 
-Skillnaden är framför allt tidpunkten för bokföringen: när fakturan hanteras och när betalningen sker. Ordet kontantmetoden syftar här på betalningstidpunkten. En banköverföring omfattas också.
+## Direktsvar
 
-## Samma faktura i båda metoderna
+Med faktureringsmetoden bokför du normalt fakturan när den skickas eller tas emot och betalningen som en separat händelse. Med kontantmetoden bokför du normalt fakturan när den betalas. Vid räkenskapsårets slut bokför du även de fakturor som då fortfarande är obetalda.
 
-Ett företag tar emot en svensk leverantörsfaktura i april på 1 250 kr inklusive 250 kr moms och betalar hela beloppet i maj. I exemplet är momsen avdragsgill och både april och maj ligger inom samma räkenskapsår.
+## Exempel: faktura i april, betalning i maj
 
-| Händelse | Faktureringsmetoden | Kontantmetoden |
-| --- | --- | --- |
-| Leverantörsfakturan tas emot i april | Kostnad och ingående moms bokförs mot leverantörsskuld. | Fakturan sparas och hålls tillgänglig för betalning. |
-| Företaget betalar i maj | Bankbetalningen bokförs och skulden regleras. Momsen bokförs en gång på fakturan. | Betalningen bokförs tillsammans med kostnaden och ingående moms. |
+Ett fiktivt företag får en svensk leverantörsfaktura på 1 250 kr och betalar den i maj. Kostnaden exklusive moms är 1 250 / 1,25 = 1 000 kr och den avdragsgilla ingående momsen är 250 kr. April och maj ligger inom samma räkenskapsår.
 
-För en kundfaktura med faktureringsmetoden bokförs normalt en kundfordran när fakturan ställs ut. Inbetalningen reglerar sedan fordran. Med kontantmetoden bokförs försäljningen normalt när betalningen kommer.
+- **Faktureringsmetoden, april:** Debitera kostnad 1 000 kr och ingående moms 250 kr. Kreditera leverantörsskuld 1 250 kr.
+- **Faktureringsmetoden, maj:** Debitera leverantörsskuld 1 250 kr och kreditera bank 1 250 kr. Kvarvarande skuld är 0 kr. Momsen har redan bokförts i april.
+- **Kontantmetoden, maj:** Debitera kostnad 1 000 kr och ingående moms 250 kr. Kreditera bank 1 250 kr. Fakturan sparas från april och finns tillgänglig för betalning.
 
-## Obetalda fakturor vid årets slut
+För en kundfaktura med faktureringsmetoden bokför du normalt en kundfordran när du ställer ut fakturan. Inbetalningen reglerar sedan fordran. Med kontantmetoden bokför du normalt försäljningen när kunden betalar.
 
-Vid räkenskapsårets slut ska obetalda kund- och leverantörsfakturor tas upp även när kontantmetoden används. För momsen kallas denna metod bokslutsmetoden. När en faktura som tagits upp vid bokslutet betalas nästa år behöver den befintliga fordran eller skulden regleras utan dubbel bokföring av intäkt, kostnad eller moms.
+## Villkor och årsskifte
 
-## Kontrollera metoden och momsperioden
+Kontrollera den metod företaget använder oavsett företagsform. Enligt Skatteverket kan företag med en årsomsättning på högst tre miljoner kronor normalt välja bokslutsmetoden för moms. Obetalda fakturor tas med i bokslutet och deras moms i den sista momsperioden för beskattningsåret. När en sådan faktura betalas nästa år reglerar du den befintliga skulden eller fordran utan att räkna momsen igen. Särskilda regler kan påverka till exempel förskott och vissa gränsöverskridande affärer.
 
-Kontrollera vilken metod företaget använder och när momsen ska redovisas. Enligt Skatteverket kan företag med en årsomsättning på högst tre miljoner kronor normalt välja bokslutsmetoden för moms. Särskilda regler kan påverka exempelvis förskott och vissa gränsöverskridande affärer.
+I det avgränsade lokala Hub-provet för ett pilotgodkänt AB med faktureringsmetoden bokfördes den svenska leverantörsfakturan och helbetalningen som två länkade verifikationer. Skulden gick från 1 250 kr till 0 kr och momsunderlaget fick 250 kr en gång.
 
-Källor för sakgranskning: [Skatteverket om när moms ska deklareras](https://www.skatteverket.se/foretag/moms/deklareramoms/narskajagdeklareramoms.4.6d02084411db6e252fe80008988.html), [Bokföringsnämndens vägledning om bokföring](https://www.bfn.se/wp-content/uploads/vl13-2-bokforing.pdf).
+## Källor
 
-**Granska före publicering** · omsättningsgräns, ordval för årsavslut och hanteringen av moms i olika perioder.
+- [Skatteverket om när moms ska deklareras](https://www.skatteverket.se/foretag/moms/deklareramoms/narskajagdeklareramoms.html)
+- [Bokföringsnämndens vägledning om löpande bokföring](https://www.bfn.se/wp-content/uploads/vl13-2-bokforing.pdf)

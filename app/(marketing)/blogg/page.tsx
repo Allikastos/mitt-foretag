@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SectionContainer } from "@/components/section-container";
 import { createMetadata } from "@/lib/metadata";
-import { isEconomyGuide, restoredEconomyGuides } from "@/src/lib/economy-guides";
+import { isEconomyGuide } from "@/src/lib/economy-guides";
 import { getPublishedMarketingPosts } from "@/src/lib/marketing-supabase-server";
 
 const description = "Praktiska ekonomiguider om bokföring, underlag och avstämning för företag.";
@@ -10,9 +10,7 @@ export const metadata = createMetadata("Ekonomiguider om bokföring och redovisn
 export const dynamic = "force-dynamic";
 
 export default async function BlogPage() {
-  const published = (await getPublishedMarketingPosts()).filter((post) => isEconomyGuide(post.slug));
-  const publishedSlugs = new Set(published.map((post) => post.slug));
-  const articles = [...published, ...restoredEconomyGuides.filter((post) => !publishedSlugs.has(post.slug))];
+  const articles = (await getPublishedMarketingPosts()).filter((post) => isEconomyGuide(post.slug));
 
   return (
     <SectionContainer className="space-y-8 py-12 sm:py-16">
@@ -20,6 +18,7 @@ export default async function BlogPage() {
         <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">Ekonomiguider</h1>
         <p className="mt-5 text-lg leading-8 text-[var(--altura-ink-muted)]">{description}</p>
       </div>
+      {articles.length === 0 && <p className="text-[var(--altura-ink-muted)]">De första guiderna förbereds för publicering.</p>}
       <div className="grid gap-4 md:grid-cols-2">
         {articles.map((article) => (
           <article key={article.slug} className="flex flex-col rounded-2xl border border-[#dcdce7] bg-white p-6">

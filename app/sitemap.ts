@@ -1,15 +1,13 @@
 import type { MetadataRoute } from "next";
 import { SITE_CONFIG } from "@/config/site";
-import { isEconomyGuide, restoredEconomyGuides } from "@/src/lib/economy-guides";
+import { isEconomyGuide } from "@/src/lib/economy-guides";
 import { getPublishedMarketingPosts } from "@/src/lib/marketing-supabase-server";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const publicPages = ["/", "/tjanster/redovisning", "/hubben", "/blogg", "/om", "/kontakt", "/integritet"];
-  const published = (await getPublishedMarketingPosts()).filter((post) => isEconomyGuide(post.slug));
-  const publishedSlugs = new Set(published.map((post) => post.slug));
-  const guides = [...published, ...restoredEconomyGuides.filter((post) => !publishedSlugs.has(post.slug))];
+  const guides = (await getPublishedMarketingPosts()).filter((post) => isEconomyGuide(post.slug));
 
   return [
     ...publicPages.map((pathname) => ({ url: `${SITE_CONFIG.url}${pathname}` })),

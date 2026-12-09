@@ -1,27 +1,33 @@
-# Bankavstämning steg för steg
+# Hur stämmer jag av företagskontot mot huvudboken?
 
-- **Status** · Utkast för sakgranskning
+- **Status** · Redaktionsutkast 2026-12-09. Sakgranskare och granskningsdatum återstår.
 - **Mål-URL** · `/blogg/bankavstamning`
-- **Metabeskrivning** · Så stämmer du av kontoutdraget mot huvudboken, hittar skillnader och dokumenterar vilka poster som återstår.
+- **Metabeskrivning** · Stäm av kontoutdraget mot huvudboken för samma konto och period. Följ ett exempel med en bankavgift som saknas i bokföringen.
 
-Vid bankavstämning jämför du bankens kontoutdrag med huvudboken för samma konto och period. Då kan du hitta betalningar som saknas i bokföringen, dubbletter och händelser som har hamnat på fel konto eller datum. Gör avstämningen löpande enligt en fast rutin.
+## Direktsvar
 
-## Börja med samma konto och datum
+Jämför ingående saldo, varje betalning och utgående saldo i kontoutdraget och huvudboken för samma konto och period. Utred skillnader och dokumentera hur de hanterats. Gör avstämningen löpande enligt en fast rutin.
 
-Hämta bankens utdrag och öppna huvudboken för samma datum. Välj det konto som motsvarar bankkontot, till exempel 1930 för ett företagskonto. Jämför ingående saldo med föregående avstämning. Om saldot skiljer sig redan vid periodens början, börja med att reda ut den skillnaden.
+## Exempel: saldot skiljer sig med 45 kr
 
-## Matcha transaktion för transaktion
+I det fiktiva aprilutdraget börjar både banken och huvudboken på 10 000 kr. En kundinbetalning på 2 000 kr och en leverantörsbetalning på 1 250 kr finns hos båda. Banken visar också en avgift på 45 kr.
 
-Jämför belopp, datum och referens. En utbetalning på 125 kr kan till exempel höra till ett kvitto på samma belopp. Finns flera betalningar på 125 kr behöver du kontrollera vilket underlag som hör till vilken betalning. Kortinlösen, bankavgifter och överföringar mellan egna konton kan behöva stämmas av i flera led.
+- **Bankens utgående saldo:** 10 000 + 2 000 − 1 250 − 45 = 10 705 kr.
+- **Huvudbokens utgående saldo:** 10 000 + 2 000 − 1 250 = 10 750 kr.
+- **Kvar att utreda:** 10 750 − 10 705 = 45 kr.
 
-- Finns bankraden men ingen bokföringspost? Sök efter underlaget och utred vad betalningen gäller.
-- Finns bokföringsposten men ingen bankrad? Kontrollera periodgränsen, kontovalet och om betalningen faktiskt genomförts.
-- Saknas kontoutdrag? Dokumentera att avstämningen väntar på underlag.
+Kontrollera bankens underlag för avgiften och att den inte redan bokförts på ett annat konto eller datum. När du har belagt att det är en obokförd bankavgift kan ett vanligt exempel vara debet 6570 och kredit 1930 med 45 kr. Då blir båda utgående saldona 10 705 kr.
 
-## Följ upp skillnader
+## Så gör du vid andra avvikelser
 
-Jämför utgående saldon efter att raderna har gåtts igenom. Spara kontoutdraget och anteckna vilka skillnader som har hittats, hur de har hanterats och vad som behöver följas upp. Även när slutsaldot stämmer kan en radvis kontroll hitta fel som tar ut varandra.
+1. Börja med ingående saldo och kontrollera föregående avstämning om det redan skiljer sig där.
+2. Jämför datum, belopp och referens. Kontrollera periodgräns, konto och underlag för varje omatchad rad. Kortavräkningar och överföringar kan behöva stämmas av i flera led.
+3. Spara utdraget och anteckna avvikelser, åtgärder och vad som behöver följas upp. Om utdraget saknas står avstämningen som väntande.
 
-Källa för sakgranskning: [Bokföringsnämndens vägledning om bokföring, avsnittet om avstämning](https://www.bfn.se/wp-content/uploads/vl13-2-bokforing.pdf).
+Rutinen för bankkontot är relevant för både enskild firma och aktiebolag och oavsett bokföringsmetod. Med faktureringsmetoden behöver du ofta också stämma av den fordran eller skuld som betalningen reglerar. Ett identiskt slutsaldo ersätter inte radkontrollen.
 
-**Granska före publicering** · periodgränser, avstämningsdokumentation och eventuella formuleringar om Hubben.
+I den lokalt provade Hubben visade **Återstår för perioden** att kontoutdrag saknades när inget utdrag fanns. Tillgången till bankavstämning beror på pilotmiljön.
+
+## Källa
+
+- [Bokföringsnämndens vägledning om bokföring, avsnittet om avstämning](https://www.bfn.se/wp-content/uploads/vl13-2-bokforing.pdf)

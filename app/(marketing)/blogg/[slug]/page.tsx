@@ -7,8 +7,8 @@ import { SectionContainer } from "@/components/section-container";
 import { SITE_CONFIG } from "@/config/site";
 import { createMetadata } from "@/lib/metadata";
 import { getMarketingArticle } from "@/lib/marketing-seo";
-import { getRestoredEconomyGuide, isEconomyGuide } from "@/src/lib/economy-guides";
-import { getPublishedMarketingPostBySlug } from "@/src/lib/marketing-supabase-server";
+import { getRelatedEconomyGuideSlugs, isEconomyGuide } from "@/src/lib/economy-guides";
+import { getPublishedMarketingPostBySlug, getPublishedMarketingPosts } from "@/src/lib/marketing-supabase-server";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     });
   }
 
-  const post = await getPublishedMarketingPostBySlug(slug) ?? getRestoredEconomyGuide(slug);
+  const post = await getPublishedMarketingPostBySlug(slug);
 
   if (!post) {
     return createMetadata("Guiden kunde inte hittas", "Den efterfrågade guiden finns inte.");
@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArticlePage({ params }: Props) {
   const slug = (await params).slug;
   const article = getMarketingArticle(slug);
-  const post = article ? null : await getPublishedMarketingPostBySlug(slug) ?? getRestoredEconomyGuide(slug);
+  const post = article ? null : await getPublishedMarketingPostBySlug(slug);
   const economyGuide = isEconomyGuide(slug);
 
   if (!article && !post) notFound();
@@ -50,6 +50,10 @@ export default async function ArticlePage({ params }: Props) {
   const title = article?.title ?? post!.title;
   const description = article?.description ?? post!.seo_description ?? post!.excerpt ?? "Praktisk vägledning från Altura Nova.";
   const publishedAt = post?.publish_at ?? post?.created_at;
+  const relatedSlugs = getRelatedEconomyGuideSlugs(slug);
+  const relatedGuides = relatedSlugs.length
+    ? (await getPublishedMarketingPosts()).filter((guide) => relatedSlugs.includes(guide.slug))
+    : [];
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -140,6 +144,14 @@ export default async function ArticlePage({ params }: Props) {
 
             {economyGuide ? (
               <aside className="space-y-4 rounded-2xl border border-[#dcdce7] bg-white p-5 text-sm font-semibold text-[var(--altura-indigo)] lg:sticky lg:top-28">
+                {relatedGuides.length > 0 && (
+                  <nav aria-label="Relaterade ekonomiguider" className="space-y-2 border-b border-[#dcdce7] pb-4">
+                    <p className="text-[var(--altura-graphite)]">Läs också</p>
+                    {relatedGuides.map((guide) => (
+                      <Link key={guide.slug} className="block underline underline-offset-4" href={`/blogg/${guide.slug}`}>{guide.title}</Link>
+                    ))}
+                  </nav>
+                )}
                 <Link className="block underline underline-offset-4" href="/blogg">Alla ekonomiguider</Link>
                 <Link className="block underline underline-offset-4" href="/tjanster/redovisning">Läs om redovisning</Link>
                 <Link className="block underline underline-offset-4" href="/hubben">Se Hubben</Link>

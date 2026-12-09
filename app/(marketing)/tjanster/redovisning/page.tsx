@@ -16,7 +16,7 @@ export default function AccountingServicePage() {
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-2xl border border-[#dcdce7] bg-white p-6">
           <h2 className="text-2xl font-semibold tracking-tight">Så tar vi reda på vad som behövs</h2>
-          <p className="mt-3 leading-7 text-[var(--altura-ink-muted)]">I ett första samtal går vi igenom hur ni samlar underlag, vem som ansvarar för vad och vilka rapporter ni behöver. Omfattning, start, pris och ansvar bekräftas innan ett uppdrag påbörjas.</p>
+          <p className="mt-3 leading-7 text-[var(--altura-ink-muted)]">Du kan kontakta oss med frågor om hur ni samlar underlag, fördelar ansvar och följer upp ekonomin. Beslut om att ta emot redovisningsuppdrag återstår.</p>
           <Link href="/kontakt" className="mt-4 inline-block font-semibold text-[var(--altura-indigo)] underline underline-offset-4">Kontakta Altura Nova</Link>
         </section>
         <section className="rounded-2xl border border-[#dcdce7] bg-white p-6">

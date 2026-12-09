@@ -3,7 +3,7 @@ import { VoucherPreview } from "@/components/marketing/voucher-preview";
 import { SectionContainer } from "@/components/section-container";
 import { createMetadata } from "@/lib/metadata";
 
-const description = "Altura Nova bygger en arbetsyta där du kan följa företagets ekonomi från kvitto och faktura till verifikation och rapport.";
+const description = "Hubben är Altura Novas arbetsyta i förhandsversion. Där kan du följa företagets ekonomi från kvitto och faktura till verifikation och rapport.";
 
 export const metadata = createMetadata("Bokföring och redovisning", description, { pathname: "/" });
 
@@ -26,6 +26,7 @@ export default function HomePage() {
                   Läs ekonomiguiderna
                 </Link>
               </div>
+              <Link href="/tjanster/redovisning" className="altura-menu-link mt-4 inline-block text-sm font-semibold text-[var(--altura-indigo)] underline underline-offset-4">Läs om redovisning</Link>
             </div>
             <VoucherPreview preload />
           </div>
@@ -35,7 +36,7 @@ export default function HomePage() {
         <SectionContainer>
           <div className="max-w-2xl">
             <h2 className="text-3xl font-semibold tracking-tight">Redovisning med tydliga underlag</h2>
-            <p className="mt-4 leading-7 text-[var(--altura-ink-muted)]">Altura Nova utvecklar ett redovisningsupplägg kring löpande bokföring, avstämning och uppföljning. Du kan läsa om upplägget, se ett exempel från Hubben och ta kontakt för att prata om ditt företags behov.</p>
+            <p className="mt-4 leading-7 text-[var(--altura-ink-muted)]">Redovisning är Altura Novas planerade upplägg för löpande bokföring, avstämning och uppföljning. På redovisningssidan kan du läsa om upplägget och ställa frågor.</p>
             <Link href="/tjanster/redovisning" className="altura-menu-link mt-5 inline-block text-sm font-semibold text-[var(--altura-indigo)] underline underline-offset-4">Läs om redovisningen</Link>
           </div>
         </SectionContainer>

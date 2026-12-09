@@ -1,24 +1,20 @@
-import { LOCAL_SEO_POSTS } from "./local-posts";
+const relatedEconomyGuides: Record<string, readonly string[]> = {
+  "byta-redovisningsbyra": ["vanliga-bokforingsmisstag", "bankavstamning"],
+  "vanliga-bokforingsmisstag": ["bankavstamning", "privatbetalda-foretagsinkop"],
+  "privatbetalda-foretagsinkop": ["bankavstamning", "kontantmetoden-och-faktureringsmetoden"],
+  "bankavstamning": ["vanliga-bokforingsmisstag", "kontantmetoden-och-faktureringsmetoden"],
+  "kontantmetoden-och-faktureringsmetoden": ["bankavstamning", "privatbetalda-foretagsinkop"],
+  "stamma-av-kundfordringar-och-leverantorsskulder": ["bankavstamning", "kontantmetoden-och-faktureringsmetoden"],
+  "momsunderlag-infor-momsdeklarationen": ["privatbetalda-foretagsinkop", "kontantmetoden-och-faktureringsmetoden"],
+  "sena-underlag-och-rattelser": ["momsunderlag-infor-momsdeklarationen", "vanliga-bokforingsmisstag"],
+};
 
-const restoredGuideSlugs = new Set(["byta-redovisningsbyra", "vanliga-bokforingsmisstag"]);
-
-export const restoredEconomyGuides = LOCAL_SEO_POSTS.filter((post) => restoredGuideSlugs.has(post.slug));
-
-// The editor still uses /blogg/[slug]. Only these editorially selected topics
-// appear in the economy index, and only after passing the public status check.
-export const plannedEconomyGuideSlugs = [
-  "privatbetalda-foretagsinkop",
-  "bankavstamning",
-  "kontantmetoden-och-faktureringsmetoden",
-  "stamma-av-kundfordringar-och-leverantorsskulder",
-  "momsunderlag-infor-momsdeklarationen",
-  "sena-underlag-och-rattelser",
-] as const;
-
+// Membership governs the guide index only. Public availability is decided by
+// the marketing post scope, status and publish_at on every request.
 export function isEconomyGuide(slug: string): boolean {
-  return restoredGuideSlugs.has(slug) || plannedEconomyGuideSlugs.some((candidate) => candidate === slug);
+  return Object.hasOwn(relatedEconomyGuides, slug);
 }
 
-export function getRestoredEconomyGuide(slug: string) {
-  return restoredEconomyGuides.find((post) => post.slug === slug) ?? null;
+export function getRelatedEconomyGuideSlugs(slug: string): readonly string[] {
+  return isEconomyGuide(slug) ? relatedEconomyGuides[slug] : [];
 }

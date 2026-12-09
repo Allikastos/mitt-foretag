@@ -13,10 +13,24 @@ Datumen är föreslagna, i svensk tid. Albin Holmberg är föreslagen redaktör 
 
 Publicera vid nästa godkända tillfälle om granskning eller webbpublicering försenas.
 
+## Sakgranskning och publiceringsgrind 9 december
+
+| Artikel | Vad som återstår | Kan schemaläggas |
+| --- | --- | --- |
+| Privatbetalda företagsinköp | Bekräfta kontoexempel, avdragsrätt och avgränsning mot AB och inventarier. | Efter sakgranskning och bekräftad redaktörsbehörighet. |
+| Bankavstämning | Bekräfta bankavgiftsexemplet, dokumentationsrådet och pilotens miljögräns. | Efter sakgranskning och bekräftad redaktörsbehörighet. |
+| Kontantmetoden och faktureringsmetoden | Bekräfta momsperiod, omsättningsgräns och årsskiftesexempel. | Efter sakgranskning och bekräftad redaktörsbehörighet. |
+| Byta redovisningsbyrå | Granska vad som måste lämnas över, behörigheter och ansvar för kommande deklarationer. Stryk det obelagda påståendet om normal ledtid och uppmaningen att boka samtal. Stäm av mot BFN:s vägledning om räkenskapsinformation. | Efter beslut om återpublicering, redigerad text, sakgranskning och behörighet. |
+| Vanliga bokföringsmisstag | Granska formuleringarna om sena underlag, periodisering och rättelse. Kontrollera avstämningsrådet mot BFNAR 2013:2 och ge ett konkret exempel på dokumentation. | Efter beslut om återpublicering, redigerad text, sakgranskning och behörighet. |
+
+Källtexterna till de två äldre guiderna ligger i [local-posts.ts](../../src/lib/local-posts.ts). Ingen faktisk sakgranskare eller sakgranskningsdag är bekräftad. Datum i äldre filer är historiska och används inte som aktuell granskningsstämpel. Ange verkligt namn och datum i det godkända artikelunderlaget och lägg till dem synligt i redigeraren när de finns. Redaktionell uppdatering av de tre nya utkasten gjordes 9 december 2026.
+
+Verifiering av redaktörens rätt att spara och schemalägga en Altura Nova-post i avsedd marknadsdatabas återstår för alla fem. Vecka 4–6 behöver även skrivas.
+
 ## Från utkast till publicering
 
 1. Kontrollera fakta, exempel, myndighetskällor och interna länkar i Markdown. Dokumentera vem som godkänt vilken version och datum. Bekräfta även de återställda historiska artiklarna före webbpubliceringen.
-2. Efter godkänd webbversion, öppna marknadswebbens `/admin` som behörig Altura Nova-redaktör. Skapa eller uppdatera en post med rätt slug, utdrag, SEO-titel och metabeskrivning. Klistra in den godkända brödtexten i redigeraren och spara som **Utkast**. Kontrollera innehållet i redigerarens förhandsvisning. Kontrollera utloggat att ny artikel-URL ger 404 och saknas i guideindex och sitemap.
+2. Efter godkänd webbversion, öppna marknadswebbens `/admin` som behörig Altura Nova-redaktör. Skapa eller uppdatera en post med rätt slug, utdrag, SEO-titel och metabeskrivning. Importera den godkända brödtexten från `## Direktsvar` och nedåt via **Importera → Markdown**. Ange titeln och metabeskrivningen separat. Redigeraren lagrar brödtexten som HTML. Spara som **Utkast**. Kontrollera innehållet i redigerarens förhandsvisning. Kontrollera utloggat att ny artikel-URL ger 404 och saknas i guideindex och sitemap.
 3. Välj **Schemalägg** och ange beslutad tid. Redigeraren tolkar klockslaget i webbläsarens lokala tidszon och sparar UTC. Kontrollera den visade tiden och att artikeln fortfarande är dold. Redaktören kan återställa posten till Utkast före publicering.
 4. Supabase-policyn och serverläsningen släpper automatiskt igenom `scheduled` när `publish_at` passerats. En dynamisk förfrågan efter tidpunkten visar artikeln, indexerar den internt och tar med den i sitemap. Schemalagda rader behöver inte byta databasstatus till `published`. Kontrollera 200, canonical, titel, metabeskrivning, länkar och sitemap utloggat efter utsatt tid.
 
@@ -27,7 +41,7 @@ Den här rutinen behöver ingen ny schemaläggare. Om det dessutom behövs notif
 | Beslut | Adresser | Omfattning |
 | --- | --- | --- |
 | Behåll med ny inriktning | `/`, `/om`, `/kontakt`, `/blogg` | Ny ekonomitext, metadata och internlänkar. Kontakt använder de befintliga direkta kontaktvägarna. |
-| Återställ | `/tjanster/redovisning`, `/blogg/byta-redovisningsbyra`, `/blogg/vanliga-bokforingsmisstag` | Återbruk av kanoniska adresser och relevanta delar av källtexten för ny sakgranskning. Äldre guider hämtas ur lokala källor tills en publicerad Altura Nova-post med samma slug finns. De kräver separat innehållsgodkännande eftersom de blir tillgängliga när webbversionen publiceras. |
+| Återställ | `/tjanster/redovisning`, `/blogg/byta-redovisningsbyra`, `/blogg/vanliga-bokforingsmisstag` | Återbruk av kanoniska adresser och relevanta delar av källtexten för ny sakgranskning. De äldre artiklarnas källtext finns lokalt. Samma URL:er återanvänds efter beslut, redaktionell granskning och publicering i marknadsdatabasen. Innan dess ger de 404. |
 | Lägg till | `/hubben` | Publik produktbeskrivning. Den skyddade appen ligger kvar under `/hub`. |
 | Omdirigera med 308 | `/redovisning` → `/tjanster/redovisning`, `/ekonomiguider` → `/blogg`, `/tjanster/rapportering` → `/hubben#rapporter` | Rapporteringslänken leder till vad Hubben faktiskt visar om rapporterna. |
 | Ta bort tidigare omdirigering | `/tjanster/radgivning` | Returnerar 404. Det finns ingen motsvarande erbjudandesida. |
@@ -37,6 +51,6 @@ Den här rutinen behöver ingen ny schemaläggare. Om det dessutom behövs notif
 
 De övriga historiska adresserna under `/blogg/` är `vad-kostar-redovisning`, `bokforing-for-konsultbolag`, `nar-behover-man-manadsrapportering`, `vad-gor-en-redovisningskonsult-komplett-guide-for-foretagare`, `bokfora-sjalv-eller-anlita-redovisningskonsult-vad-lonar-sig`, `vad-ar-bokslut-komplett-guide-for-foretagare`, `nar-behover-man-en-redovisningskonsult-tecken-du-inte-bor-ignorera`, `vad-kostar-bokforing-for-enskild-firma-komplett-guide-2026`, `vad-kostar-en-redovisningskonsult-2026`, `vad-ingar-i-lopande-bokforing-komplett-guide-for-foretagare`, `vad-kostar-bokforing-for-aktiebolag-komplett-guide-2026` och `hur-ofta-bor-man-folja-upp-sin-ekonomi`.
 
-Guideindexets ämnen är avgränsade till de två återställda guiderna och de sex i planen. När fler ämnen har beslutats, lägg till deras slug i `src/lib/economy-guides.ts` så att de listas på `/blogg` och i sitemap efter publiceringen. Den ordinarie artikeladressen under `/blogg/` fortsätter gälla.
+Guideindexet kan visa de två historiska guiderna och de sex i planen när de har publicerats. Relaterade länkar visas bara när målet är publikt. Se [protokollet för AI-synlighet](ai-synlighet.md). När fler ämnen har beslutats, lägg till deras slug i `src/lib/economy-guides.ts` så att de listas på `/blogg` och i sitemap efter publiceringen. Den ordinarie artikeladressen under `/blogg/` fortsätter gälla.
 
 Före lansering behöver Altura Nova godkänna tjänstebeskrivningen och sakgranska både de tre nya utkasten och de två återställda guiderna. Kontrollera utloggat att den avsedda marknadsdatabasen används, inklusive redaktörens åtkomst. Den här etappen publicerar eller schemalägger ingenting externt.
