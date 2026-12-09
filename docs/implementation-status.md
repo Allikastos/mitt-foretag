@@ -1,6 +1,13 @@
 # Implementeringsstatus: Hub-omstrukturering
 
-Senast uppdaterad 2026-12-08
+Senast uppdaterad 2026-12-09
+
+## Ekonomiguider och verifiering inför Preview 2026-12-09
+
+- Startsidan skiljer den syntetiska Hub-förhandsversionen från planerad redovisningsverksamhet. Se Hubben är huvudåtgärd och Läs om redovisning leder till det faktiska upplägget. Befintlig produktbild och navigation behölls. Verifierat i Chrome vid 1366 × 768 och 390 × 844. Den faktiska bokföringsöversikten hade mobilmeny och 390 px innehållsbredd. Ny verifikation och hela Återstår för perioden syntes på första skärmen och en separat mobilbild sparades.
+- Tre omskrivna utkast har direktsvar, räkneexempel och primärkällor. De två äldre guiderna väntar på beslut och sakgranskning. De fem adresserna följer samma publiceringskontroll, utan en publik kodreserv för de äldre utkasten. Relaterade länkar visas när målguiden är publik. Lokalt HTML-prov kontrollerade verklig guidebrödtext, 404 före publicering, framtida och passerat schema, metadata, guideindex, sitemap och villkorade länkar. [Sexveckorsplan och granskningsstatus](ekonomiguider/publiceringsplan.md).
+- Före publicering mättes 12 neutrala frågor fördelade på Gemini och ChatGPT. Ingen länk till den egna domänen visades. Fyra omnämnanden i ChatGPT var riktade till Altura Nova som mottagare och redovisas som kontokontext. [Mätprotokoll och full baslinje](ekonomiguider/ai-synlighet.md).
+- Det ordinarie `npm run build` med Next.js 16.2.11/Turbopack passerade för koden i `8820d87` i en ren checkout efter `npm ci`. `node_modules` var en riktig katalog. Byggets typkontroll, riktad lint och två befintliga SEO-tester passerade. Bokföringslogiken lämnades orörd. Preview har inte driftsatts och marknadsredaktörens behörighet i målmiljön återstår att bekräfta.
 
 ## Ekonomiinriktad webb och guider 2026-12-08
 
