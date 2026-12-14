@@ -12,7 +12,7 @@ export type Status = keyof typeof statusLabels;
 const styles: Record<Status, string> = {
   preview: "bg-[var(--altura-green-light)] text-[var(--altura-green)]",
   test: "border border-[#d3cdbf] bg-white text-[var(--altura-green)]",
-  planned: "border border-dashed border-[#b9bbcc] bg-transparent text-[var(--altura-ink-muted)]",
+  planned: "border border-dashed border-[#b7c6bc] bg-transparent text-[var(--altura-ink-muted)]",
   building: "bg-[var(--altura-green-light)] text-[var(--altura-green)]",
 };
 

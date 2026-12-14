@@ -228,7 +228,7 @@ export default function HubPage() {
           </div>
           <div className="mt-8 space-y-4">
             {featureGroups.map((group) => (
-              <section key={group.status} aria-labelledby={`funktioner-${group.status}`} className={`rounded-2xl border p-5 sm:p-6 ${group.status === "planned" ? "border-dashed border-[#c9cbd8] bg-[var(--altura-paper)]" : "border-[#e3dfd5] bg-white"}`}>
+              <section key={group.status} aria-labelledby={`funktioner-${group.status}`} className={`rounded-2xl border p-5 sm:p-6 ${group.status === "planned" ? "border-dashed border-[#c5d3c9] bg-[var(--altura-paper)]" : "border-[#e3dfd5] bg-white"}`}>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <h3 id={`funktioner-${group.status}`}><StatusBadge status={group.status} /></h3>
                   <p className="text-sm text-[var(--altura-ink-muted)]">{group.note}</p>

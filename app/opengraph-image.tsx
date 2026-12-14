@@ -10,7 +10,7 @@ export default function OpenGraphImage() {
       style={{
         alignItems: "stretch",
         background: "#F7F6F2",
-        color: "#353B78",
+        color: "#173F35",
         display: "flex",
         height: "100%",
         padding: 48,
@@ -19,7 +19,7 @@ export default function OpenGraphImage() {
     >
       <div
         style={{
-          background: "#353B78",
+          background: "#173F35",
           borderRadius: 42,
           display: "flex",
           flex: 1,
@@ -30,7 +30,7 @@ export default function OpenGraphImage() {
           position: "relative",
         }}
       >
-        <div style={{ color: "#E8E9F8", display: "flex", fontSize: 23, fontWeight: 700, letterSpacing: 7, textTransform: "uppercase" }}>
+        <div style={{ color: "#E4ECE6", display: "flex", fontSize: 23, fontWeight: 700, letterSpacing: 7, textTransform: "uppercase" }}>
           Altura Nova
         </div>
         <div style={{ color: "white", display: "flex", flexDirection: "column", maxWidth: 850 }}>
@@ -43,7 +43,7 @@ export default function OpenGraphImage() {
         </div>
         <div style={{ alignItems: "center", display: "flex", justifyContent: "space-between" }}>
           <div style={{ color: "rgba(255,255,255,.52)", display: "flex", fontSize: 21 }}>alturanova.se</div>
-          <div style={{ background: "#E8E9F8", borderRadius: 999, display: "flex", height: 64, width: 176 }} />
+          <div style={{ background: "#E4ECE6", borderRadius: 999, display: "flex", height: 64, width: 176 }} />
         </div>
         <div style={{ border: "22px solid rgba(232,233,248,.13)", borderRadius: "50%", display: "flex", height: 280, position: "absolute", right: -80, top: -110, transform: "rotate(-12deg)", width: 420 }} />
       </div>
