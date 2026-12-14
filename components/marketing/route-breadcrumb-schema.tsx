@@ -7,6 +7,15 @@ const routeLabels: Record<string, string> = {
   "/exempel": "Exempel",
   "/kontakt": "Kontakt",
   "/om": "Om Altura Nova",
+  "/tjanster/redovisning": "Redovisning",
+  "/hubben": "Altura Nova Hub",
+  "/hubben/exempel": "Så fungerar Hubben",
+  "/blogg": "Ekonomiguider",
+};
+
+// Pages one level below another listed page get that page as parent.
+const routeParents: Record<string, string> = {
+  "/hubben/exempel": "/hubben",
 };
 
 export function RouteBreadcrumbSchema() {
@@ -15,22 +24,17 @@ export function RouteBreadcrumbSchema() {
 
   if (!currentLabel) return null;
 
+  const parent = routeParents[pathname];
+  const trail = [
+    { name: "Hem", item: SITE_CONFIG.url },
+    ...(parent ? [{ name: routeLabels[parent], item: `${SITE_CONFIG.url}${parent}` }] : []),
+    { name: currentLabel },
+  ];
+
   const schema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Hem",
-        item: SITE_CONFIG.url,
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: currentLabel,
-      },
-    ],
+    itemListElement: trail.map((entry, index) => ({ "@type": "ListItem", position: index + 1, ...entry })),
   };
 
   return (

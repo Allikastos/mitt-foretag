@@ -6,6 +6,7 @@ const page = getIndustryPage("hemsida-for-salong")!;
 
 export const metadata = createMetadata(page.seoTitle, page.seoDescription, {
   pathname: `/${page.slug}`,
+  noindex: true,
 });
 
 export default function SalonWebsitePage() {

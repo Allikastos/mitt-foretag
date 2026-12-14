@@ -4,6 +4,12 @@ import { SITE_CONFIG } from "@/config/site";
 type MetadataOptions = {
   pathname?: string;
   type?: "website" | "article";
+  // Archived web-studio pages stay reachable and crawlable for old links,
+  // but ask search engines not to index them.
+  noindex?: boolean;
+  // Use the title as written, without the " | Altura Nova" suffix, when it
+  // already names the product.
+  absoluteTitle?: boolean;
 };
 
 export function createMetadata(
@@ -14,13 +20,14 @@ export function createMetadata(
   const canonical = options.pathname || undefined;
 
   return {
-    title,
+    title: options.absoluteTitle ? { absolute: title } : title,
     description,
     alternates: {
       canonical,
     },
+    ...(options.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
-      title: `${title} | ${SITE_CONFIG.name}`,
+      title: options.absoluteTitle ? title : `${title} | ${SITE_CONFIG.name}`,
       description,
       images: [
         {
@@ -37,7 +44,7 @@ export function createMetadata(
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | ${SITE_CONFIG.name}`,
+      title: options.absoluteTitle ? title : `${title} | ${SITE_CONFIG.name}`,
       description,
       images: ["/twitter-image"],
     },

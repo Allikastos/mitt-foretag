@@ -1,10 +1,52 @@
 import Link from "next/link";
-import { ContactForm } from "@/components/contact-form";
-import { PageIntro } from "@/components/page-intro";
+import { card, textLink } from "@/components/marketing/styles";
 import { SectionContainer } from "@/components/section-container";
 import { SITE_CONFIG } from "@/config/site";
 import { createMetadata } from "@/lib/metadata";
 
-export const metadata = createMetadata("Få ett kostnadsfritt förslag", "Berätta kort om företaget och få ett tydligt nästa steg för en modern hemsida.", { pathname: "/kontakt" });
+const description = "Kontakta Altura Nova för frågor om redovisning, ekonomiguider eller Hubben i förhandsversion.";
 
-export default function ContactPage() { return <><PageIntro eyebrow="Kostnadsfritt första steg" title="Berätta vad företaget behöver, så tar vi det därifrån." description="Du behöver inte ha texter, bilder eller sidstruktur färdiga. Några meningar om verksamheten och nuläget räcker för ett första svar." /><section className="pb-12"><SectionContainer><div className="grid gap-8 lg:grid-cols-[0.72fr_1.28fr]"><aside className="space-y-6"><div className="rounded-[2rem] bg-[#173f35] p-8 text-white"><p className="text-xs font-bold tracking-[0.2em] text-[#f3b89f] uppercase">Direktkontakt</p><div className="mt-5 space-y-2 text-sm leading-7 text-white/72"><p><a href={`mailto:${SITE_CONFIG.contact.email}`}>{SITE_CONFIG.contact.email}</a></p><p><a href={SITE_CONFIG.contact.phoneHref}>{SITE_CONFIG.contact.phoneDisplay}</a></p><p>Hela processen genomförs digitalt</p></div><p className="mt-6 text-sm leading-7 text-white/60">Jag återkommer normalt inom en arbetsdag.</p></div><div className="rounded-[2rem] border border-[#173f35]/10 bg-white/60 p-7"><h2 className="text-xl font-semibold text-[#173f35]">Bra att nämna</h2><ul className="mt-5 space-y-3 text-sm leading-6 text-[#617169]"><li>Vad företaget erbjuder</li><li>Om en hemsida finns idag</li><li>Vad besökaren främst ska göra</li><li>Ungefär när sidan behövs</li></ul></div></aside><div className="rounded-[2.25rem] border border-[#173f35]/10 bg-[#fffdf8] p-7 md:p-10"><h2 className="text-3xl font-semibold tracking-[-0.04em] text-[#173f35]">Få ett första förslag</h2><p className="mt-4 text-sm leading-7 text-[#617169]">Fälten är medvetet få. Uppgifterna används bara för att besvara din förfrågan. Läs mer i <Link href="/integritet" className="font-semibold text-[#173f35] underline decoration-[#e86f44] underline-offset-4">integritetspolicyn</Link>.</p><div className="mt-8"><ContactForm /></div></div></div></SectionContainer></section></>; }
+export const metadata = createMetadata("Kontakt", description, { pathname: "/kontakt" });
+
+const contactWays = [
+  { label: "E-post", value: SITE_CONFIG.contact.email, href: `mailto:${SITE_CONFIG.contact.email}` },
+  { label: "Telefon", value: SITE_CONFIG.contact.phoneDisplay, href: SITE_CONFIG.contact.phoneHref },
+];
+
+export default function ContactPage() {
+  return (
+    <SectionContainer className="space-y-10 py-12 sm:py-16">
+      <div className="max-w-2xl">
+        <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">Kontakta Altura Nova</h1>
+        <p className="mt-5 text-lg leading-8 text-[var(--altura-ink-muted)]">{description} Mejla eller ring Albin Holmberg, som driver Altura Nova.</p>
+      </div>
+
+      <ul className="grid max-w-2xl gap-4 sm:grid-cols-2">
+        {contactWays.map((way) => (
+          <li key={way.label}>
+            <a href={way.href} className={`${card} altura-menu-link block hover:border-[var(--altura-green)] hover:bg-[var(--altura-green-light)]`}>
+              <span className="block text-sm font-semibold text-[var(--altura-ink-muted)]">{way.label}</span>
+              <span className="mt-1 block text-lg font-semibold break-words text-[var(--altura-green)] underline underline-offset-4">{way.value}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <section aria-labelledby="bra-att-skriva" className="max-w-2xl">
+        <h2 id="bra-att-skriva" className="text-2xl font-semibold tracking-tight">Bra att ta med</h2>
+        <ul className="mt-4 list-disc space-y-2 pl-5 leading-7 text-[var(--altura-ink-muted)]">
+          <li>Vilken typ av företag du har, till exempel enskild firma eller aktiebolag.</li>
+          <li>Vad du vill ha hjälp med eller vill veta mer om.</li>
+          <li>Om frågan gäller Hubben: om ditt företag redan har åtkomst.</li>
+        </ul>
+        <p className="mt-5 rounded-2xl border border-[#d3cdbf] bg-[var(--altura-green-light)] p-5 leading-7">
+          Vänta med att skicka bokföringsunderlag tills vi har kommit överens om hur de ska lämnas.
+        </p>
+      </section>
+
+      <p className="text-sm">
+        <Link href="/integritet" className={textLink}>Så hanterar vi personuppgifter</Link>
+      </p>
+    </SectionContainer>
+  );
+}

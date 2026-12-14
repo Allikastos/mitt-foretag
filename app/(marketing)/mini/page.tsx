@@ -9,7 +9,7 @@ import { createMetadata } from "@/lib/metadata";
 export const metadata = createMetadata(
   "Enkel hemsida för företag – 2 995 kr",
   "En kompakt ensideshemsida från en fast grundlayout för 2 995 kr exklusive moms.",
-  { pathname: "/mini" },
+  { pathname: "/mini", noindex: true },
 );
 
 const included = [

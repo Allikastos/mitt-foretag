@@ -1,16 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_CONFIG } from "@/config/site";
+import { buildRobots } from "@/lib/robots-policy";
 
 export default function robots(): MetadataRoute.Robots {
-  return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: ["/admin", "/admin/*", "/api/*", "/hub", "/hub/*"],
-      },
-    ],
-    sitemap: `${SITE_CONFIG.url}/sitemap.xml`,
-    host: SITE_CONFIG.domain,
-  };
+  return buildRobots(process.env.VERCEL_ENV, SITE_CONFIG.url, SITE_CONFIG.domain);
 }

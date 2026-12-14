@@ -26,17 +26,17 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
     <div className="pt-8">
       <SectionContainer>
-        <nav aria-label="Brödsmulor" className="text-sm text-[#617169]">
+        <nav aria-label="Brödsmulor" className="text-sm text-[var(--altura-ink-muted)]">
           <ol className="flex flex-wrap items-center gap-2">
             {items.map((item, index) => (
               <li key={`${item.label}-${index}`} className="flex items-center gap-2">
                 {index > 0 ? <span aria-hidden="true">/</span> : null}
                 {item.href ? (
-                  <Link href={item.href} className="transition hover:text-[#173f35]">
+                  <Link href={item.href} className="underline-offset-4 transition hover:text-[var(--altura-green)] hover:underline">
                     {item.label}
                   </Link>
                 ) : (
-                  <span aria-current="page" className="text-[#173f35]">
+                  <span aria-current="page" className="text-[var(--altura-graphite)]">
                     {item.label}
                   </span>
                 )}

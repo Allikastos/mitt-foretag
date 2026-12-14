@@ -7,6 +7,13 @@
   --primary: #173f35;
   --accent: #e86f44;
   --hub-page-bg: radial-gradient(circle at top, #f7f4eb 0%, #f0ede4 42%, #ebe7dc 100%);
+  --altura-green: #173f35;
+  --altura-green-strong: #0e2a23;
+  --altura-green-light: #e4ece6;
+  --altura-line: #e3dfd5;
+  --altura-paper: #f7f6f2;
+  --altura-graphite: #202523;
+  --altura-ink-muted: #505752;
 }
 
 [data-hub-theme] {
@@ -116,10 +123,9 @@ html {
 }
 
 .marketing-surface {
-  background:
-    radial-gradient(circle at 92% 6%, rgba(232, 111, 68, 0.16), transparent 26rem),
-    radial-gradient(circle at 8% 34%, rgba(102, 151, 132, 0.17), transparent 30rem),
-    #f3f0e8;
+  --nav-focus: var(--altura-green);
+  background: var(--altura-paper);
+  color: var(--altura-graphite);
 }
 
 .marketing-grid {
@@ -143,7 +149,212 @@ html {
   .rise-in { animation: none; }
 }
 
+/* Public menu links fill their row. The active marker and focus ring are independent. */
+.altura-menu-link {
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.altura-menu-link:focus-visible {
+  outline: 2px solid var(--nav-focus, var(--altura-green));
+  outline-offset: 3px;
+}
+
+.altura-menu-arrow {
+  display: inline-block;
+  flex: none;
+  transition: transform 160ms ease;
+}
+
+.altura-menu-link:is(:hover, :focus-visible) .altura-menu-arrow {
+  transform: translateX(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .altura-menu-link,
+  .altura-menu-arrow {
+    transition: none;
+  }
+  .altura-menu-link:is(:hover, :focus-visible) .altura-menu-arrow {
+    transform: none;
+  }
+}
+
+/* Start page entrance. It plays once on load and only moves content that is
+   already visible, so the first frame is readable and nothing shifts layout. */
+@keyframes altura-title-lift {
+  from { transform: translateY(14px); }
+  to { transform: none; }
+}
+
+@keyframes altura-photo-settle {
+  from { transform: scale(1.04); }
+  to { transform: none; }
+}
+
+.altura-title-lift {
+  animation: altura-title-lift 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* The frame clips the zoom, so the photo moves inside its own box. */
+.altura-photo-frame {
+  overflow: hidden;
+  border-radius: 1.5rem;
+}
+
+.altura-photo-settle {
+  animation: altura-photo-settle 850ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Scroll reveal. Sections are hidden only after the script has marked the
+   page as ready, so content stays visible without JavaScript. Elements that
+   are already in view are marked as revealed before that happens. */
+@media (prefers-reduced-motion: no-preference) {
+  .altura-reveal-ready [data-reveal] {
+    transition:
+      opacity 650ms ease,
+      transform 750ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .altura-reveal-ready [data-reveal]:not([data-revealed]) {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* The receipt flow marks the step that is in view. Without the script every
+   step keeps its normal style. */
+.altura-flow-step {
+  transition: border-color 300ms ease, background-color 300ms ease, box-shadow 300ms ease;
+}
+
+.altura-flow-step[data-active] {
+  border-color: var(--altura-green);
+  box-shadow: 0 18px 40px -28px rgba(23, 63, 53, 0.5);
+}
+
+.altura-flow-step .altura-flow-number {
+  transition: background-color 300ms ease, color 300ms ease;
+}
+
+.altura-flow-step[data-active] .altura-flow-number,
+.altura-flow-nav [data-active] .altura-flow-number {
+  background: var(--altura-green);
+  border-color: var(--altura-green);
+  color: white;
+}
+
+/* Hub demo on /hubben/exempel. The radio group is shown from 1024 px; below
+   that, and in browsers without :has(), all views follow each other. */
+.hub-demo-switch {
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border: 1px solid var(--altura-line);
+  border-radius: 999px;
+  background: white;
+  width: fit-content;
+}
+
+.hub-demo-switch label {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 1.125rem 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--altura-graphite);
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.hub-demo-switch label:hover {
+  background: var(--altura-green-light);
+}
+
+.hub-demo-switch-number {
+  display: inline-flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d3cdbf;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--altura-green);
+}
+
+.hub-demo-switch input:checked + label {
+  background: var(--altura-green);
+  color: white;
+}
+
+.hub-demo-switch input:checked + label .hub-demo-switch-number {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: white;
+}
+
+.hub-demo-switch input:focus-visible + label {
+  outline: 2px solid var(--altura-green);
+  outline-offset: 3px;
+}
+
+.hub-demo-trace,
+.hub-demo-trace-row {
+  background: var(--altura-green-light);
+  box-shadow: inset 3px 0 0 var(--altura-green);
+}
+
+@media (min-width: 1024px) {
+  .hub-demo:has(#vy-rapport:checked) .hub-demo-panel:not([data-panel="rapport"]),
+  .hub-demo:has(#vy-verifikation:checked) .hub-demo-panel:not([data-panel="verifikation"]),
+  .hub-demo:has(#vy-originalunderlag:checked) .hub-demo-panel:not([data-panel="originalunderlag"]) {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  /* Only after the visitor has switched view, so the first view never fades in on load. */
+  .hub-demo[data-switched] .hub-demo-panel {
+    animation: hub-demo-in 280ms ease both;
+  }
+}
+
+@keyframes hub-demo-in {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+/* Public pages: every focusable element gets the brand focus ring. */
+.marketing-surface :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--altura-green);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-demo-switch label {
+    transition: none;
+  }
+
+  .altura-title-lift,
+  .altura-photo-settle {
+    animation: none;
+  }
+
+  .altura-flow-step,
+  .altura-flow-step .altura-flow-number {
+    transition: none;
+  }
+}
+
 ::selection {
   background: color-mix(in srgb, var(--accent) 28%, white);
   color: var(--foreground);
+}
+
+/* Links on the dark green band keep a visible focus ring. */
+.marketing-surface .altura-on-dark:focus-visible,
+.marketing-surface .bg-\[var\(--altura-green\)\] a:focus-visible {
+  outline-color: white;
 }

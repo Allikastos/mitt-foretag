@@ -1,4 +1,3 @@
-import { PageIntro } from "@/components/page-intro";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { SectionContainer } from "@/components/section-container";
 import { SITE_CONFIG } from "@/config/site";
@@ -10,29 +9,30 @@ export const metadata = createMetadata(
   { pathname: "/integritet" },
 );
 
-const headingClass = "text-xl font-semibold text-[#173f35]";
-const linkClass = "font-semibold text-[#173f35] underline decoration-[#e86f44] underline-offset-4";
+const headingClass = "text-xl font-semibold text-[var(--altura-graphite)]";
+const linkClass = "font-semibold text-[var(--altura-green)] underline underline-offset-4";
 
 export default function PrivacyPage() {
   return (
     <>
       <Breadcrumbs items={[{ label: "Hem", href: "/" }, { label: "Integritet" }]} />
-      <PageIntro
-        eyebrow="Integritet"
-        title="Tydligt om vilka uppgifter som används och varför."
-        description="Altura Nova samlar bara in det som behövs för att svara på en förfrågan, förbereda ett eventuellt uppdrag och hålla webbplatsen säker."
-      />
+      <SectionContainer className="py-10 md:py-14">
+        <div className="mx-auto max-w-3xl">
+          <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">Integritetspolicy</h1>
+          <p className="mt-5 text-lg leading-8 text-[var(--altura-ink-muted)]">Altura Nova samlar bara in det som behövs för att svara på en förfrågan, förbereda ett eventuellt uppdrag och hålla webbplatsen säker.</p>
+        </div>
+      </SectionContainer>
       <section className="pb-12">
         <SectionContainer>
-          <div className="mx-auto max-w-3xl space-y-8 rounded-[2.25rem] border border-[#173f35]/10 bg-[#fffdf8] p-7 text-sm leading-7 text-[#617169] md:p-10">
+          <div className="mx-auto max-w-3xl space-y-8 rounded-[2.25rem] border border-[#e3dfd5] bg-white p-7 text-sm leading-7 text-[var(--altura-ink-muted)] md:p-10">
             <section>
               <h2 className={headingClass}>Personuppgiftsansvarig</h2>
               <p className="mt-3">Altura Nova drivs av Albin Holmberg, som ansvarar för behandlingen av personuppgifter som beskrivs här.</p>
-              <div className="mt-3 rounded-[1.25rem] bg-[#eef2ec] p-5 text-[#52645b]">
-                <p><strong className="text-[#173f35]">Verksamhet:</strong> Altura Nova</p>
-                <p><strong className="text-[#173f35]">Kontaktperson:</strong> Albin Holmberg</p>
-                <p><strong className="text-[#173f35]">E-post:</strong> <a href={`mailto:${SITE_CONFIG.contact.email}`} className={linkClass}>{SITE_CONFIG.contact.email}</a></p>
-                <p><strong className="text-[#173f35]">Telefon:</strong> <a href={SITE_CONFIG.contact.phoneHref} className={linkClass}>{SITE_CONFIG.contact.phoneDisplay}</a></p>
+              <div className="mt-3 rounded-[1.25rem] bg-[var(--altura-green-light)] p-5 text-[var(--altura-graphite)]">
+                <p><strong className="text-[var(--altura-graphite)]">Verksamhet:</strong> Altura Nova</p>
+                <p><strong className="text-[var(--altura-graphite)]">Kontaktperson:</strong> Albin Holmberg</p>
+                <p><strong className="text-[var(--altura-graphite)]">E-post:</strong> <a href={`mailto:${SITE_CONFIG.contact.email}`} className={linkClass}>{SITE_CONFIG.contact.email}</a></p>
+                <p><strong className="text-[var(--altura-graphite)]">Telefon:</strong> <a href={SITE_CONFIG.contact.phoneHref} className={linkClass}>{SITE_CONFIG.contact.phoneDisplay}</a></p>
               </div>
             </section>
 
@@ -44,9 +44,9 @@ export default function PrivacyPage() {
             <section>
               <h2 className={headingClass}>Ändamål och rättslig grund</h2>
               <ul className="mt-3 space-y-3">
-                <li><strong className="text-[#173f35]">Besvara och bedöma din förfrågan:</strong> behandling är nödvändig för att vidta åtgärder på din begäran innan ett eventuellt avtal ingås.</li>
-                <li><strong className="text-[#173f35]">Följa upp dialogen och skydda tjänsten:</strong> behandling sker med stöd av berättigat intresse av att kunna kommunicera med potentiella kunder, förebygga missbruk och felsöka webbplatsen.</li>
-                <li><strong className="text-[#173f35]">Genomföra ett uppdrag och följa lag:</strong> om du blir kund behandlas nödvändiga uppgifter för att fullgöra avtal och rättsliga skyldigheter, exempelvis bokföringskrav.</li>
+                <li><strong className="text-[var(--altura-graphite)]">Besvara och bedöma din förfrågan:</strong> behandling är nödvändig för att vidta åtgärder på din begäran innan ett eventuellt avtal ingås.</li>
+                <li><strong className="text-[var(--altura-graphite)]">Följa upp dialogen och skydda tjänsten:</strong> behandling sker med stöd av berättigat intresse av att kunna kommunicera med potentiella kunder, förebygga missbruk och felsöka webbplatsen.</li>
+                <li><strong className="text-[var(--altura-graphite)]">Genomföra ett uppdrag och följa lag:</strong> om du blir kund behandlas nödvändiga uppgifter för att fullgöra avtal och rättsliga skyldigheter, exempelvis bokföringskrav.</li>
               </ul>
               <p className="mt-3">Kontaktuppgifter används inte för automatiserat beslutsfattande eller profilering.</p>
             </section>
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
               <p className="mt-3">Den publika marknadswebbplatsen använder för närvarande ingen beteendebaserad annonsering och sätter inga egna analyskakor. Om det ändras uppdateras den här informationen innan sådan behandling aktiveras.</p>
             </section>
 
-            <p className="border-t border-[#173f35]/10 pt-5 text-xs">Senast uppdaterad 25 augusti 2026.</p>
+            <p className="border-t border-[#e3dfd5] pt-5 text-xs">Senast uppdaterad 25 augusti 2026.</p>
           </div>
         </SectionContainer>
       </section>

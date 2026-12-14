@@ -1,10 +1,10 @@
 import { SITE_CONFIG } from "@/config/site";
 
 export const navigationItems = [
-  { href: "/exempel", label: "Exempel" },
-  { href: "/tjanster", label: "Paket" },
-  { href: "/#process", label: "Så fungerar det" },
-  { href: "/om", label: "Om" },
+  { href: "/hubben", label: "Bokföringssystem" },
+  { href: "/tjanster/redovisning", label: "Redovisning" },
+  { href: "/blogg", label: "Ekonomiguider" },
+  { href: "/om", label: "Om oss" },
 ];
 
 export type ServiceSlug = "start" | "foretag" | "trygg";

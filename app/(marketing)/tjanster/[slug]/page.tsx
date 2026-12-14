@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CTABlock } from "@/components/cta-block";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { PageIntro } from "@/components/page-intro";
@@ -10,11 +10,10 @@ import { getServiceBySlug, services } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
 export function generateStaticParams() { return services.map(({ slug }) => ({ slug })); }
-export async function generateMetadata({ params }: Props): Promise<Metadata> { const service = getServiceBySlug((await params).slug); return service ? createMetadata(service.seoTitle, service.seoDescription, { pathname: service.href }) : createMetadata("Paket", "Paketet kunde inte hittas."); }
+export async function generateMetadata({ params }: Props): Promise<Metadata> { const service = getServiceBySlug((await params).slug); return service ? createMetadata(service.seoTitle, service.seoDescription, { pathname: service.href, noindex: true }) : createMetadata("Paket", "Paketet kunde inte hittas."); }
 
 export default async function ServicePage({ params }: Props) {
   const { slug } = await params;
-  if (["redovisning", "rapportering", "radgivning"].includes(slug)) permanentRedirect("/tjanster");
   const service = getServiceBySlug(slug);
   if (!service) notFound();
   return <>

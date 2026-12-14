@@ -23,6 +23,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const telephone = SITE_CONFIG.contact.phoneHref.replace(/^tel:/, "");
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -32,7 +33,7 @@ export default function RootLayout({
     logo: new URL(SITE_CONFIG.logoPath, SITE_CONFIG.url).toString(),
     description: SITE_CONFIG.description,
     email: SITE_CONFIG.contact.email,
-    telephone: SITE_CONFIG.contact.phoneDisplay,
+    telephone,
     founder: {
       "@type": "Person",
       name: "Albin Holmberg",
@@ -41,7 +42,7 @@ export default function RootLayout({
       "@type": "ContactPoint",
       contactType: "kundservice",
       email: SITE_CONFIG.contact.email,
-      telephone: SITE_CONFIG.contact.phoneDisplay,
+      telephone,
       availableLanguage: "sv",
       areaServed: "SE",
     },
@@ -53,9 +54,11 @@ export default function RootLayout({
   const websiteSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${SITE_CONFIG.url}/#website`,
     name: SITE_CONFIG.name,
     url: SITE_CONFIG.url,
     inLanguage: "sv-SE",
+    publisher: { "@id": `${SITE_CONFIG.url}/#organization` },
   };
 
   return (
