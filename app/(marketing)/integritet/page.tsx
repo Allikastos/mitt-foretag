@@ -5,7 +5,7 @@ import { createMetadata } from "@/lib/metadata";
 
 export const metadata = createMetadata(
   "Integritetspolicy",
-  "Så behandlar Altura Nova personuppgifter som lämnas via webbplatsen och kontaktformuläret.",
+  "Så behandlar Altura Nova personuppgifter när du mejlar eller ringer oss och när du besöker webbplatsen.",
   { pathname: "/integritet" },
 );
 
@@ -38,7 +38,7 @@ export default function PrivacyPage() {
 
             <section>
               <h2 className={headingClass}>Vilka uppgifter samlas in?</h2>
-              <p className="mt-3">När du använder kontaktformuläret behandlas namn, företagsnamn, e-postadress, valfritt telefonnummer, eventuell webbadress och meddelandet du skickar. Webbservern kan även behandla tekniska uppgifter som IP-adress, tidpunkt och information om webbläsaren för drift och säkerhet.</p>
+              <p className="mt-3">Webbplatsen har inget kontaktformulär. Du kontaktar Altura Nova via e-post till <a href={`mailto:${SITE_CONFIG.contact.email}`} className={linkClass}>{SITE_CONFIG.contact.email}</a> eller telefon på <a href={SITE_CONFIG.contact.phoneHref} className={linkClass}>{SITE_CONFIG.contact.phoneDisplay}</a>. När du mejlar eller ringer behandlas de uppgifter du själv lämnar, till exempel namn, företagsnamn, e-postadress, telefonnummer och det du skriver eller berättar. Skicka inga bokföringsunderlag eller andra handlingar förrän vi har kommit överens om hur de ska lämnas. När du besöker webbplatsen kan webbservern behandla tekniska uppgifter som IP-adress, tidpunkt och information om webbläsaren för drift och säkerhet.</p>
             </section>
 
             <section>
@@ -53,18 +53,18 @@ export default function PrivacyPage() {
 
             <section>
               <h2 className={headingClass}>Lagringstid</h2>
-              <p className="mt-3">En förfrågan som inte leder till ett kundförhållande raderas normalt senast tolv månader efter den senaste relevanta kontakten. Uppgifter som behöver sparas för ett avtal, en betalning, ett rättsligt anspråk eller en lagstadgad skyldighet sparas under den tid som krävs för respektive ändamål. Tekniska loggar behålls så kort tid som drift- och säkerhetsbehovet tillåter.</p>
+              <p className="mt-3">En förfrågan som inte leder till ett kundförhållande raderas normalt senast tolv månader efter den senaste relevanta kontakten. Det gäller mejl i inkorgen, skickad post och arkiv samt eventuella anteckningar från samtal. Kontaktmejl gås igenom manuellt varje kvartal så att tidsgränsen hålls. Uppgifter som fortfarande behöver sparas, exempelvis för ett avtal, ett rättsligt anspråk eller en lagstadgad skyldighet, sparas så länge det krävs för respektive ändamål. Tekniska loggar behålls så kort tid som drift- och säkerhetsbehovet tillåter.</p>
             </section>
 
             <section>
               <h2 className={headingClass}>Leverantörer och mottagare</h2>
-              <p className="mt-3">Uppgifterna delas bara när det behövs för att leverera tjänsten. Vercel tillhandahåller webbhosting och serverdrift. Resend överför kontaktmeddelandet via e-post. Behöriga leverantörer behandlar uppgifterna enligt avtal och får inte använda meddelandet för egna marknadsföringsändamål.</p>
-              <p className="mt-3">Läs leverantörernas information hos <a href="https://vercel.com/legal/privacy-notice" className={linkClass}>Vercel</a> och <a href="https://resend.com/legal/privacy-policy" className={linkClass}>Resend</a>.</p>
+              <p className="mt-3">Uppgifterna delas bara när det behövs för att driva webbplatsen och svara dig. Vercel tillhandahåller webbhosting och serverdrift och behandlar de tekniska uppgifterna när du besöker webbplatsen enligt sina villkor och sin integritetspolicy. Google tillhandahåller företagets e-post genom Google Workspace, där mejl till {SITE_CONFIG.contact.email} tas emot och lagras.</p>
+              <p className="mt-3">Läs mer i <a href="https://vercel.com/legal/privacy-notice" className={linkClass}>Vercels integritetspolicy</a>.</p>
             </section>
 
             <section>
               <h2 className={headingClass}>Överföringar utanför EU/EES</h2>
-              <p className="mt-3">Vercel och Resend har huvudsaklig behandling i USA, vilket innebär att uppgifter kan överföras utanför EU/EES. Leverantörerna anger att överföringarna skyddas genom tillämpliga mekanismer, bland annat EU-kommissionens standardavtalsklausuler och, där det är tillämpligt, EU–US Data Privacy Framework.</p>
+              <p className="mt-3">Vercel och Google kan behandla uppgifter utanför EU/EES, bland annat i USA. Vercel anger att överföringarna skyddas genom EU-kommissionens standardavtalsklausuler eller andra lämpliga mekanismer, och att företaget är certifierat enligt EU–US Data Privacy Framework.</p>
             </section>
 
             <section>
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
               <p className="mt-3">Den publika marknadswebbplatsen använder för närvarande ingen beteendebaserad annonsering och sätter inga egna analyskakor. Om det ändras uppdateras den här informationen innan sådan behandling aktiveras.</p>
             </section>
 
-            <p className="border-t border-[#e3dfd5] pt-5 text-xs">Senast uppdaterad 25 augusti 2026.</p>
+            <p className="border-t border-[#e3dfd5] pt-5 text-xs">Senast uppdaterad 14 december 2026.</p>
           </div>
         </SectionContainer>
       </section>
