@@ -90,3 +90,50 @@ test("production robots.txt lets Googlebot and OAI-SearchBot fetch the landing p
   assert.equal(robotsAllows(previewGroups[0], "/hubben"), false);
   assert.equal(robotsAllows(previewGroups[0], "/hubben/exempel"), false);
 });
+
+test("the seven website-era database articles are archived by exact slug", async () => {
+  const { getArchivedWebsiteArticleSlugs, isArchivedWebsiteArticle, isEconomyGuide } = await import("./economy-guides.ts");
+  const archived = [
+    "seo-for-smaforetag",
+    "hemsidan-ger-inga-kunder",
+    "bygga-hemsida-sjalv-eller-anlita",
+    "hemsida-for-hantverkare",
+    "bra-startsida-foretag",
+    "hemsida-till-fast-pris",
+    "hemsida-for-smaforetag",
+  ];
+  assert.deepEqual([...getArchivedWebsiteArticleSlugs()].sort(), [...archived].sort());
+
+  for (const slug of archived) {
+    assert.equal(isArchivedWebsiteArticle(slug), true, slug);
+    // Not an economy guide, so it stays out of /blogg and the sitemap.
+    assert.equal(isEconomyGuide(slug), false, slug);
+  }
+
+  for (const slug of [
+    "bankavstamning",
+    "kontantmetoden-och-faktureringsmetoden",
+    "bokfora-sjalv-eller-anlita-redovisningskonsult-vad-lonar-sig",
+    "hemsida-for-smaforetag-2026",
+    "seo-for-smaforetag/",
+    "SEO-for-smaforetag",
+    "hemsida",
+    "",
+  ]) {
+    assert.equal(isArchivedWebsiteArticle(slug), false, slug);
+  }
+});
+
+test("archived articles stay crawlable in production so crawlers can read noindex", async () => {
+  const { buildRobots } = await import("../../lib/robots-policy.ts");
+  const production = buildRobots("production", "https://alturanova.se", "alturanova.se");
+  const groups = Array.isArray(production.rules) ? production.rules : [production.rules];
+  const { getArchivedWebsiteArticleSlugs } = await import("./economy-guides.ts");
+  for (const agent of ["Googlebot", "OAI-SearchBot"]) {
+    const group = groups.find((rule) => rule.userAgent === agent) ?? groups.find((rule) => rule.userAgent === "*");
+    assert.ok(group, agent);
+    for (const slug of getArchivedWebsiteArticleSlugs()) {
+      assert.equal(robotsAllows(group, `/blogg/${slug}`), true, `${agent} ${slug}`);
+    }
+  }
+});

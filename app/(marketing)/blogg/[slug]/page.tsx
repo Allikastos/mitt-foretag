@@ -7,7 +7,7 @@ import { SectionContainer } from "@/components/section-container";
 import { SITE_CONFIG } from "@/config/site";
 import { createMetadata } from "@/lib/metadata";
 import { getMarketingArticle } from "@/lib/marketing-seo";
-import { getRelatedEconomyGuideSlugs, isEconomyGuide } from "@/src/lib/economy-guides";
+import { getRelatedEconomyGuideSlugs, isArchivedWebsiteArticle, isEconomyGuide } from "@/src/lib/economy-guides";
 import { getPublishedMarketingPostBySlug, getPublishedMarketingPosts } from "@/src/lib/marketing-supabase-server";
 
 type Props = {
@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return createMetadata(post.seo_title ?? post.title, post.seo_description ?? post.excerpt ?? "Praktisk vägledning från Altura Nova.", {
     pathname: `/blogg/${post.slug}`,
     type: "article",
+    noindex: isArchivedWebsiteArticle(post.slug),
   });
 }
 
