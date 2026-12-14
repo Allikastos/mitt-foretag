@@ -137,3 +137,12 @@ test("archived articles stay crawlable in production so crawlers can read noinde
     }
   }
 });
+
+test("the public site has no contact endpoint that forwards visitor data", async () => {
+  const { existsSync } = await import("node:fs");
+  // Visitors reach Altura Nova by e-mail or phone only. A form endpoint here
+  // would need the privacy policy to name its e-mail provider again.
+  for (const path of ["app/api/contact/route.ts", "components/contact-form.tsx"]) {
+    assert.equal(existsSync(new URL(`../../${path}`, import.meta.url)), false, path);
+  }
+});
